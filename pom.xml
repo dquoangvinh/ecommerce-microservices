@@ -78,7 +78,7 @@
         <rest-assured.version>5.5.0</rest-assured.version>
         <archunit.version>1.3.0</archunit.version>
         <gatling.version>3.12.0</gatling.version>
-        <gatling-maven-plugin.version>4.10.0</gatling-maven-plugin.version>
+        <gatling-maven-plugin.version>4.21.7</gatling-maven-plugin.version>
 
         <!-- API Documentation -->
         <springdoc-openapi.version>3.0.0</springdoc-openapi.version>

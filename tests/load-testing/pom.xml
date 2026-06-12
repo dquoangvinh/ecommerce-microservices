@@ -19,7 +19,7 @@
 
     <properties>
         <gatling.version>3.12.0</gatling.version>
-        <gatling-maven-plugin.version>4.10.0</gatling-maven-plugin.version>
+        <gatling-maven-plugin.version>4.21.7</gatling-maven-plugin.version>
         <scala.version>2.13.15</scala.version>
     </properties>
 
