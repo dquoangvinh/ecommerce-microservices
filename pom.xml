@@ -74,7 +74,7 @@
         <!-- Security -->
         <jjwt.version>0.12.6</jjwt.version>
         <!-- Testing -->
-        <testcontainers.version>2.0.4</testcontainers.version>
+        <testcontainers.version>2.0.5</testcontainers.version>
         <rest-assured.version>5.5.0</rest-assured.version>
         <archunit.version>1.3.0</archunit.version>
         <gatling.version>3.12.0</gatling.version>
