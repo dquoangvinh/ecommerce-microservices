@@ -173,7 +173,7 @@ jobs:
       - name: Extract metadata
         if: steps.should-build.outputs.build == 'true'
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}
           tags: |
@@ -242,7 +242,7 @@ jobs:
       - name: Extract metadata
         if: steps.should-build.outputs.build == 'true'
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/recommendation-ml
           tags: |
@@ -310,7 +310,7 @@ jobs:
       - name: Extract metadata
         if: steps.should-build.outputs.build == 'true'
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/web-app
           tags: |
