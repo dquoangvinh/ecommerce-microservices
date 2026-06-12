@@ -72,7 +72,7 @@
         <resilience4j.version>2.3.0</resilience4j.version>
 
         <!-- Security -->
-        <jjwt.version>0.12.6</jjwt.version>
+        <jjwt.version>0.13.0</jjwt.version>
         <!-- Testing -->
         <testcontainers.version>2.0.4</testcontainers.version>
         <rest-assured.version>5.5.0</rest-assured.version>
