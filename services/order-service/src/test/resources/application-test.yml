@@ -1,0 +1,50 @@
+spring:
+  # Exclude auto-configurations that require external dependencies
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+      - org.springframework.boot.micrometer.metrics.autoconfigure.export.otlp.OtlpMetricsExportAutoConfiguration
+      - org.springframework.boot.actuate.autoconfigure.tracing.otlp.OtlpTracingAutoConfiguration
+
+  # Datasource - H2 for unit tests
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  # JPA Configuration
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.H2Dialect
+
+  # Flyway - disable for unit tests
+  flyway:
+    enabled: false
+
+# Security - OAuth2 enabled but TestSecurityConfig will override via @ConditionalOnMissingBean
+app:
+  security:
+    oauth2:
+      enabled: true
+      issuer-uri: http://localhost:8180/realms/test
+    cors:
+      allowed-origins:
+        - http://localhost:3000
+      allow-credentials: false
+    public-endpoints:
+      - /actuator/**
+
+# Logging
+logging:
+  level:
+    com.ecommerce: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG

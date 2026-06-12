@@ -1,0 +1,32 @@
+# Local Development Profile
+# This file contains local-specific overrides only.
+
+# OAuth2/Keycloak enabled for local dev (Keycloak runs in Docker on port 8180)
+app:
+  security:
+    oauth2:
+      enabled: true
+  rate-limit:
+    enabled: false
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+  kafka:
+    bootstrap-servers: localhost:9092
+
+# Disable OTLP metrics for local dev (tracing enabled for Jaeger demo)
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  tracing:
+    export:
+      enabled: true
+
+# Disable Rate Limiting for local dev (allows unlimited requests)
+bucket4j:
+  enabled: false
+

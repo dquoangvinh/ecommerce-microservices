@@ -1,0 +1,54 @@
+# ===========================================
+# Local Development Profile for API Gateway
+# ===========================================
+
+# Keycloak JWT validation enabled in local dev (Zero Trust / Defense in Depth)
+# Keycloak runs in Docker on port 8180
+app:
+  security:
+    local-dev-mode: false
+
+# Routes are defined in GatewayConfig.java (Java RouterFunction — the recommended
+# approach for Spring Cloud Gateway MVC). YAML routes are NOT used here.
+# NOTE: spring.cloud.gateway.default-filters is WebFlux-only — silently ignored
+# in Gateway Server WebMVC. Use Java DSL filters per-route instead.
+
+# Relaxed circuit breaker for local dev — cold JVM startup causes slow first requests
+# that would prematurely open the circuit with production thresholds.
+resilience4j:
+  circuitbreaker:
+    configs:
+      critical:
+        slowCallDurationThreshold: 10000
+        waitDurationInOpenState: 5000
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+      standard:
+        slowCallDurationThreshold: 10000
+        waitDurationInOpenState: 5000
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+
+# Disable OTLP metrics for local dev
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  tracing:
+    export:
+      enabled: true
+
+# Show error details in responses for local debugging
+server:
+  error:
+    include-message: always
+    include-stacktrace: always
+    include-exception: true
+
+# More verbose logging for local development
+logging:
+  level:
+    root: INFO
+    org.springframework.cloud.gateway.server.mvc: DEBUG
+    org.springframework.web.servlet: DEBUG
+    org.springframework.security: DEBUG
+    com.ecommerce.gateway: DEBUG

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.ecommerce</groupId>
+        <artifactId>ecommerce-microservice</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>load-testing</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Load Testing</name>
+    <description>Gatling load tests for E-Commerce microservices</description>
+
+    <properties>
+        <gatling.version>3.12.0</gatling.version>
+        <gatling-maven-plugin.version>4.10.0</gatling-maven-plugin.version>
+        <scala.version>2.13.15</scala.version>
+    </properties>
+
+    <dependencies>
+        <!-- Gatling -->
+        <dependency>
+            <groupId>io.gatling.highcharts</groupId>
+            <artifactId>gatling-charts-highcharts</artifactId>
+            <version>${gatling.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.gatling</groupId>
+            <artifactId>gatling-app</artifactId>
+            <version>${gatling.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- JSON Processing -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <testSourceDirectory>src/test/java</testSourceDirectory>
+        <plugins>
+            <plugin>
+                <groupId>io.gatling</groupId>
+                <artifactId>gatling-maven-plugin</artifactId>
+                <version>${gatling-maven-plugin.version}</version>
+                <configuration>
+                    <runMultipleSimulations>true</runMultipleSimulations>
+                    <resultsFolder>${project.build.directory}/gatling-results</resultsFolder>
+                    <simulationsFolder>src/test/java</simulationsFolder>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>dev</id>
+            <properties>
+                <gatling.baseUrl>http://localhost:8080</gatling.baseUrl>
+                <gatling.users>10</gatling.users>
+                <gatling.duration>60</gatling.duration>
+            </properties>
+        </profile>
+        <profile>
+            <id>staging</id>
+            <properties>
+                <gatling.baseUrl>https://staging-api.ecommerce.com</gatling.baseUrl>
+                <gatling.users>50</gatling.users>
+                <gatling.duration>300</gatling.duration>
+            </properties>
+        </profile>
+        <profile>
+            <id>perf</id>
+            <properties>
+                <gatling.baseUrl>https://api.ecommerce.com</gatling.baseUrl>
+                <gatling.users>200</gatling.users>
+                <gatling.duration>600</gatling.duration>
+            </properties>
+        </profile>
+    </profiles>
+</project>

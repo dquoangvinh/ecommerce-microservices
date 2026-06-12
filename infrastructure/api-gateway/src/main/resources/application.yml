@@ -1,0 +1,171 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+
+  # Virtual Threads (Java 21+) - Loom Project
+  # Enable for high-throughput I/O-bound operations
+  threads:
+    virtual:
+      enabled: true
+
+  # Redis for Rate Limiting
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  # Spring Cloud Gateway Server WebMVC
+  # NOTE: spring.cloud.gateway.default-filters is WebFlux-only — silently ignored
+  # in Gateway Server WebMVC. Rate limiting and header filters are applied per-route
+  # in GatewayConfig.java (Java DSL) or via Servlet filters.
+
+  # OAuth2 Resource Server - Single Keycloak issuer (all users)
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/ecommerce}
+          jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://localhost:8180/realms/ecommerce/protocol/openid-connect/certs}
+
+# E-Commerce Security Properties
+app:
+  # Disable starter's rate-limit filter (gateway uses Spring Cloud Gateway's own RequestRateLimiter)
+  rate-limit:
+    enabled: false
+  # Shared secret injected into requests forwarded to downstream services.
+  # Services verify this header to ensure requests came through the gateway.
+  gateway-secret: ${GATEWAY_SECRET:change-me-in-production}
+  security:
+    oauth2:
+      enabled: true
+      # issuer-uri = the public issuer tokens actually carry (frontend authenticates
+      # via host localhost:8180). jwk-set-uri = internal Docker address the gateway
+      # uses to fetch signing keys. Decoupled in OAuth2ResourceServerConfig to avoid
+      # the "iss claim is not valid" mismatch (host vs container hostname).
+      issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/ecommerce}
+      jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://localhost:8180/realms/ecommerce/protocol/openid-connect/certs}
+      client-id: api-gateway
+      principal-claim-name: preferred_username
+      realm: ecommerce
+    cors:
+      allowed-origins:
+        - http://localhost:3000
+        - http://localhost:8080
+      allow-credentials: true
+    public-endpoints:
+      - /api/v1/auth/**
+      - /api/v1/public/**
+      - /api/v1/search/**
+      - /actuator/health/**
+
+# Resilience4j Configuration
+# Two-tier circuit breaker: "critical" for transactional services (payment, order, inventory),
+# "standard" for the rest. TIME_BASED sliding window is more stable than COUNT_BASED
+# for high-throughput gateways — avoids premature CB opening during brief traffic spikes.
+resilience4j:
+  circuitbreaker:
+    configs:
+      critical:
+        slidingWindowType: TIME_BASED
+        slidingWindowSize: 60
+        minimumNumberOfCalls: 20
+        failureRateThreshold: 50
+        slowCallDurationThreshold: 10000
+        slowCallRateThreshold: 80
+        waitDurationInOpenState: 30000
+        permittedNumberOfCallsInHalfOpenState: 5
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        registerHealthIndicator: true
+      standard:
+        slidingWindowType: TIME_BASED
+        slidingWindowSize: 60
+        minimumNumberOfCalls: 10
+        failureRateThreshold: 60
+        slowCallDurationThreshold: 5000
+        slowCallRateThreshold: 90
+        waitDurationInOpenState: 15000
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        registerHealthIndicator: true
+    instances:
+      # Critical — transactional services where failures have financial/data impact
+      payment-service-cb:
+        baseConfig: critical
+      order-service-cb:
+        baseConfig: critical
+      inventory-service-cb:
+        baseConfig: critical
+      # Standard — all other services
+      user-service-cb:
+        baseConfig: standard
+      product-service-cb:
+        baseConfig: standard
+      cart-service-cb:
+        baseConfig: standard
+      recommendation-service-cb:
+        baseConfig: standard
+      search-service-cb:
+        baseConfig: standard
+
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 15s
+        cancelRunningFuture: true
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,gateway
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      enabled: true
+  health:
+    circuitbreakers:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  # Tracing (OpenTelemetry) - Spring Boot 4.x namespace
+  tracing:
+    export:
+      enabled: true
+    sampling:
+      probability: ${OTEL_SAMPLING_PROBABILITY:1.0}
+    propagation:
+      type: w3c
+  opentelemetry:
+    resource-attributes:
+      "service.version": "1.0.0-SNAPSHOT"
+      "deployment.environment.name": "${spring.profiles.active:local}"
+      "service.namespace": "ecommerce"
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+# Logging
+logging:
+  file:
+    name: logs/${spring.application.name}.log
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      total-size-cap: 500MB
+      max-history: 7
+      clean-history-on-start: true
+  level:
+    root: INFO
+    org.springframework.cloud.gateway.server.mvc: DEBUG
+    io.github.resilience4j: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{correlationId}] %-5level %logger{36} - %msg%n"

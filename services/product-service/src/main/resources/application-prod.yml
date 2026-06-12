@@ -1,0 +1,13 @@
+# ===========================================
+# Production Profile
+# Only contains overrides from application.yml
+# ===========================================
+
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    root: WARN
+    com.ecommerce.product: INFO

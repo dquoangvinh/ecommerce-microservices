@@ -1,0 +1,58 @@
+# ============================================
+# E-Commerce Microservices - Production Overrides
+# ============================================
+# This file contains production-specific configurations.
+# Use with: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Changes from development:
+# - Elasticsearch security enabled
+# - Reduced trace sampling
+# - Production logging levels
+# ============================================
+
+services:
+  # ============================================
+  # Elasticsearch - Security Enabled
+  # ============================================
+  elasticsearch:
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=true
+      - xpack.security.enrollment.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - ELASTIC_PASSWORD=${ELASTICSEARCH_PASSWORD:-changeme}
+
+  # ============================================
+  # Redis - Require Password
+  # ============================================
+  redis:
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required in production}
+
+  # ============================================
+  # Keycloak - Strict Hostname
+  # ============================================
+  keycloak:
+    environment:
+      KC_HOSTNAME_STRICT: "true"
+      KC_HOSTNAME: ${KEYCLOAK_HOSTNAME:?KEYCLOAK_HOSTNAME is required in production}
+      KC_PROXY_HEADERS: xforwarded
+
+  # ============================================
+  # Kafka - Production Settings
+  # ============================================
+  kafka:
+    environment:
+      # Increase replication for HA (requires 3+ brokers in production)
+      # For single-node dev/staging, keep at 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: ${KAFKA_REPLICATION_FACTOR:-1}
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: ${KAFKA_REPLICATION_FACTOR:-1}
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+
+  # ============================================
+  # OpenTelemetry Collector - Reduced Sampling
+  # ============================================
+  otel-collector:
+    environment:
+      OTEL_SAMPLING_PROBABILITY: ${OTEL_SAMPLING_PROBABILITY:-0.1}
+

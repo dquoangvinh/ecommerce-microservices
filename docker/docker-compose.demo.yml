@@ -1,0 +1,137 @@
+# ============================================================================
+# DEMO / PORTFOLIO OVERRIDE — single 16GB VPS (Hetzner CAX31, 8 vCPU / 16GB)
+# ============================================================================
+# This file LAYERS ON TOP of the base compose files — it does not replace them.
+#
+#   Core stack (always-on demo):
+#     docker compose -f docker-compose.yml \
+#                    -f docker-compose.services.yml \
+#                    -f docker-compose.demo.yml up -d
+#
+#   + Observability (turn on live during an interview to show Grafana/Jaeger):
+#     docker compose -f docker-compose.yml \
+#                    -f docker-compose.services.yml \
+#                    -f docker-compose.demo.yml --profile observability up -d
+#
+#   + Dev tools (Kafka UI, Mailhog) when you actually need them:
+#     ... --profile tools up -d
+#
+# What this override changes (and WHY):
+#   1. JVM right-sizing — replaces the base ZGC/75%% heap (great on a big box,
+#      wasteful in a small container) with SerialGC + 60%% MaxRAM. SerialGC has
+#      the smallest memory footprint, ideal for low-traffic demo containers.
+#   2. Memory limits — caps each JVM app service at 512M (from 1024M) so the
+#      whole core stack fits ~12GB, leaving headroom for the OS on 16GB.
+#   3. Observability (Loki/Alloy/OTel/Jaeger/Prometheus/Grafana) and dev tools
+#      (kafka-ui, mailhog) move behind opt-in profiles — OFF by default. The
+#      always-on demo stays lean; you flip them on only when demoing.
+#
+# Email in the demo goes through the real provider (Resend) via docker/.env —
+# Mailhog (fake SMTP) is therefore parked under the `tools` profile.
+# ============================================================================
+
+# Shared JVM tuning for low-memory demo containers (overrides Dockerfile ENV).
+x-jvm-opts: &jvm-opts "JAVA_TOOL_OPTIONS=-XX:+UseContainerSupport -XX:MaxRAMPercentage=60.0 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+
+# Shared deploy block: 512M cap for JVM app services.
+x-deploy-512: &deploy-512
+  resources:
+    limits:
+      memory: 512M
+    reservations:
+      memory: 256M
+
+services:
+  # ---- Frontend (Next.js standalone — light runtime) ----
+  web-app:
+    deploy: *deploy-512
+
+  # ---- API Gateway (Spring MVC + virtual threads) ----
+  api-gateway:
+    environment:
+      - *jvm-opts
+    deploy: *deploy-512
+
+  # ---- Business services (Spring Boot, JVM) ----
+  user-service:
+    environment:
+      - *jvm-opts
+    deploy: *deploy-512
+
+  product-service:
+    environment:
+      - *jvm-opts
+    deploy: *deploy-512
+
+  order-service:
+    environment:
+      - *jvm-opts
+    deploy: *deploy-512
+
+  payment-service:
+    environment:
+      - *jvm-opts
+    deploy: *deploy-512
+
+  inventory-service:
+    environment:
+      - *jvm-opts
+    deploy: *deploy-512
+
+  notification-service:
+    environment:
+      - *jvm-opts
+    deploy: *deploy-512
+
+  cart-service:
+    environment:
+      - *jvm-opts
+    deploy: *deploy-512
+
+  search-service:
+    environment:
+      - *jvm-opts
+    deploy: *deploy-512
+
+  # ---- Recommendation ML (Python + torch + e5) ----
+  # Kept at 2G intentionally: the embedding model + LightGBM need the headroom.
+  recommendation-ml:
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+
+  # ---- LocalStack (S3 emulation) ----
+  # NOTE: verify whether product images are served from here before the final
+  # deploy. Kept ON (trimmed to 256M) so images don't break if they depend on it.
+  localstack:
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # ========================================================================
+  # OBSERVABILITY — opt-in profile (off by default). `--profile observability`
+  # ========================================================================
+  loki:
+    profiles: ["observability"]
+  alloy:
+    profiles: ["observability"]
+  otel-collector:
+    profiles: ["observability"]
+  jaeger:
+    profiles: ["observability"]
+  prometheus:
+    profiles: ["observability"]
+  grafana:
+    profiles: ["observability"]
+
+  # ========================================================================
+  # DEV TOOLS — opt-in profile (off by default). `--profile tools`
+  # ========================================================================
+  kafka-ui:
+    profiles: ["tools"]
+  mailhog:
+    profiles: ["tools"]

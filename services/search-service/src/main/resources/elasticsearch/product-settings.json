@@ -1,0 +1,73 @@
+{
+  "index": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "max_ngram_diff": 10
+  },
+  "analysis": {
+    "filter": {
+      "vietnamese_stop": {
+        "type": "stop",
+        "stopwords": ["và", "của", "là", "trong", "được", "cho", "với", "các", "này", "đã", "có", "để", "không", "một", "những", "từ", "về", "như", "khi", "trên", "tại", "ra", "theo", "bởi"]
+      },
+      "autocomplete_filter": {
+        "type": "edge_ngram",
+        "min_gram": 2,
+        "max_gram": 10
+      },
+      "synonym_filter": {
+        "type": "synonym",
+        "synonyms": [
+          "laptop, may tinh xach tay, notebook",
+          "dien thoai, smartphone, phone, mobile",
+          "tai nghe, headphone, earphone",
+          "ban phim, keyboard",
+          "chuot, mouse",
+          "man hinh, monitor, display",
+          "o cung, hard drive, ssd",
+          "ram, bo nho",
+          "sac, charger",
+          "op lung, case, bao da"
+        ]
+      }
+    },
+    "analyzer": {
+      "vietnamese_analyzer": {
+        "type": "custom",
+        "tokenizer": "icu_tokenizer",
+        "filter": [
+          "lowercase",
+          "icu_folding",
+          "vietnamese_stop"
+        ]
+      },
+      "vietnamese_search_analyzer": {
+        "type": "custom",
+        "tokenizer": "icu_tokenizer",
+        "filter": [
+          "lowercase",
+          "icu_folding",
+          "synonym_filter",
+          "vietnamese_stop"
+        ]
+      },
+      "autocomplete_analyzer": {
+        "type": "custom",
+        "tokenizer": "icu_tokenizer",
+        "filter": [
+          "lowercase",
+          "icu_folding",
+          "autocomplete_filter"
+        ]
+      },
+      "autocomplete_search_analyzer": {
+        "type": "custom",
+        "tokenizer": "icu_tokenizer",
+        "filter": [
+          "lowercase",
+          "icu_folding"
+        ]
+      }
+    }
+  }
+}

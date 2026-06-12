@@ -1,0 +1,217 @@
+# ============================================
+# Production Configuration
+# ============================================
+# Common production settings for all services
+# ============================================
+
+spring:
+  # Graceful shutdown
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+  # JPA Production settings
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        show_sql: false
+        format_sql: false
+        use_sql_comments: false
+        generate_statistics: false
+        jdbc:
+          batch_size: 50
+          fetch_size: 100
+        order_inserts: true
+        order_updates: true
+        connection:
+          provider_disables_autocommit: true
+
+  # DataSource Production settings
+  datasource:
+    hikari:
+      minimum-idle: 10
+      maximum-pool-size: 50
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      connection-timeout: 20000
+      validation-timeout: 5000
+      leak-detection-threshold: 60000
+      pool-name: HikariPool-Prod
+
+  # Kafka Production settings
+  kafka:
+    producer:
+      acks: all
+      retries: 3
+      batch-size: 16384
+      linger-ms: 5
+      buffer-memory: 33554432
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+    consumer:
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+      max-poll-records: 500
+      fetch-min-size: 1024
+      fetch-max-wait: 500
+    listener:
+      ack-mode: manual
+      concurrency: 3
+
+  # Redis Production settings
+  data:
+    redis:
+      timeout: 2000
+      lettuce:
+        pool:
+          min-idle: 5
+          max-idle: 20
+          max-active: 50
+          max-wait: 2000
+
+# ============================================
+# Server Configuration
+# ============================================
+server:
+  shutdown: graceful
+  tomcat:
+    max-threads: 200
+    min-spare-threads: 20
+    max-connections: 10000
+    accept-count: 100
+    connection-timeout: 20000
+    keep-alive-timeout: 20000
+    max-keep-alive-requests: 100
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/xml,text/plain
+    min-response-size: 1024
+
+# ============================================
+# Management/Actuator
+# ============================================
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,env
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db,redis,kafka
+    metrics:
+      enabled: true
+    prometheus:
+      enabled: true
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+    db:
+      enabled: true
+    redis:
+      enabled: true
+    kafka:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: production
+    export:
+      prometheus:
+        enabled: true
+
+# ============================================
+# Logging
+# ============================================
+logging:
+  level:
+    root: WARN
+    com.ecommerce: INFO
+    org.springframework: WARN
+    org.hibernate: WARN
+    org.apache.kafka: WARN
+  pattern:
+    console: '{"timestamp":"%d{yyyy-MM-dd HH:mm:ss.SSS}","level":"%level","service":"${spring.application.name}","traceId":"%X{traceId:-}","spanId":"%X{spanId:-}","class":"%logger{36}","message":"%msg"}%n'
+
+# ============================================
+# Security
+# ============================================
+app:
+  security:
+    oauth2:
+      enabled: true
+    cors:
+      allowed-origins:
+        - https://ecommerce.com
+        - https://www.ecommerce.com
+        - https://admin.ecommerce.com
+      allowed-methods:
+        - GET
+        - POST
+        - PUT
+        - DELETE
+        - OPTIONS
+      allowed-headers:
+        - Authorization
+        - Content-Type
+        - X-Requested-With
+        - X-Request-ID
+      exposed-headers:
+        - X-Request-ID
+        - X-Rate-Limit-Remaining
+      allow-credentials: true
+      max-age: 3600
+
+  rate-limit:
+    enabled: true
+    requests-per-second: 100
+    requests-per-minute: 1000
+    burst-capacity: 150
+
+# ============================================
+# Resilience4j
+# ============================================
+resilience4j:
+  circuitbreaker:
+    instances:
+      default:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+        minimum-number-of-calls: 5
+      externalService:
+        sliding-window-size: 20
+        failure-rate-threshold: 30
+        wait-duration-in-open-state: 60s
+  retry:
+    instances:
+      default:
+        max-attempts: 3
+        wait-duration: 500ms
+        exponential-backoff-multiplier: 2
+      externalService:
+        max-attempts: 5
+        wait-duration: 1s
+  timelimiter:
+    instances:
+      default:
+        timeout-duration: 5s
+      database:
+        timeout-duration: 10s
+      externalService:
+        timeout-duration: 30s

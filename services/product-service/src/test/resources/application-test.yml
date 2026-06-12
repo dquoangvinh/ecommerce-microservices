@@ -1,0 +1,41 @@
+# Test configuration for Product Service Integration Tests
+# Database, Redis, and Kafka are configured dynamically via Testcontainers
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: false
+  kafka:
+    consumer:
+      auto-offset-reset: earliest
+      group-id: product-service-integration-test
+
+# Disable caching for tests
+  cache:
+    type: none
+
+# Logging
+logging:
+  level:
+    com.ecommerce: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+
+# Management endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# Disable security for tests
+app:
+  security:
+    oauth2:
+      enabled: false

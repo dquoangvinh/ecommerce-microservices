@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
+    <title>Chào mừng bạn đến với TechHub</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f4f4f5; -webkit-font-smoothing: antialiased;">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f4f4f5;">
+        <tr>
+            <td style="padding: 48px 24px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="560" style="margin: 0 auto; background-color: #ffffff; border-radius: 12px; border: 1px solid #e4e4e7; overflow: hidden;">
+                    <!-- Header -->
+                    <tr>
+                        <td style="padding: 32px 40px; background-color: #09090b;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                <tr>
+                                    <td>
+                                        <span style="color: #fafafa; font-size: 18px; font-weight: 700; letter-spacing: -0.025em;">TechHub</span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <span style="color: #a1a1aa; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em;">Chào mừng</span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Icon + Title -->
+                    <tr>
+                        <td style="padding: 40px 40px 0;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-bottom: 24px;">
+                                <tr>
+                                    <td style="width: 48px; height: 48px; background-color: #f4f4f5; border-radius: 10px; text-align: center; vertical-align: middle; font-size: 24px;">
+                                        &#10024;
+                                    </td>
+                                </tr>
+                            </table>
+                            <h1 style="margin: 0 0 8px; color: #09090b; font-size: 22px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.4;">
+                                Chào mừng bạn!
+                            </h1>
+                            <p style="margin: 0; color: #71717a; font-size: 15px; line-height: 1.6;">
+                                Tài khoản của bạn đã được xác minh và sẵn sàng sử dụng.
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Greeting -->
+                    <tr>
+                        <td style="padding: 24px 40px 0;">
+                            <p style="margin: 0; color: #3f3f46; font-size: 15px; line-height: 1.7;">
+                                Xin chào <strong th:text="${displayName}" style="color: #09090b;">User</strong>,
+                                chào mừng bạn đến với TechHub! Dưới đây là những gì bạn có thể làm tiếp theo:
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Feature list -->
+                    <tr>
+                        <td style="padding: 20px 40px 0;">
+                            <!-- Item 1 -->
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 12px; border-radius: 8px; border: 1px solid #e4e4e7;">
+                                <tr>
+                                    <td style="padding: 14px 16px; width: 40px; vertical-align: top;">
+                                        <span style="display: inline-block; width: 32px; height: 32px; background-color: #f4f4f5; border-radius: 8px; text-align: center; line-height: 32px; font-size: 16px;">&#128722;</span>
+                                    </td>
+                                    <td style="padding: 14px 16px 14px 0;">
+                                        <p style="margin: 0 0 2px; color: #09090b; font-size: 14px; font-weight: 500;">Khám phá sản phẩm</p>
+                                        <p style="margin: 0; color: #71717a; font-size: 13px;">Tìm kiếm các sản phẩm công nghệ mới nhất và ưu đãi hấp dẫn.</p>
+                                    </td>
+                                </tr>
+                            </table>
+                            <!-- Item 2 -->
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 12px; border-radius: 8px; border: 1px solid #e4e4e7;">
+                                <tr>
+                                    <td style="padding: 14px 16px; width: 40px; vertical-align: top;">
+                                        <span style="display: inline-block; width: 32px; height: 32px; background-color: #f4f4f5; border-radius: 8px; text-align: center; line-height: 32px; font-size: 16px;">&#128100;</span>
+                                    </td>
+                                    <td style="padding: 14px 16px 14px 0;">
+                                        <p style="margin: 0 0 2px; color: #09090b; font-size: 14px; font-weight: 500;">Hoàn thiện hồ sơ</p>
+                                        <p style="margin: 0; color: #71717a; font-size: 13px;">Thêm địa chỉ giao hàng để thanh toán nhanh hơn.</p>
+                                    </td>
+                                </tr>
+                            </table>
+                            <!-- Item 3 -->
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-radius: 8px; border: 1px solid #e4e4e7;">
+                                <tr>
+                                    <td style="padding: 14px 16px; width: 40px; vertical-align: top;">
+                                        <span style="display: inline-block; width: 32px; height: 32px; background-color: #f4f4f5; border-radius: 8px; text-align: center; line-height: 32px; font-size: 16px;">&#11088;</span>
+                                    </td>
+                                    <td style="padding: 14px 16px 14px 0;">
+                                        <p style="margin: 0 0 2px; color: #09090b; font-size: 14px; font-weight: 500;">Gợi ý thông minh</p>
+                                        <p style="margin: 0; color: #71717a; font-size: 13px;">AI sẽ đề xuất sản phẩm phù hợp dựa trên sở thích của bạn.</p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- CTA Button -->
+                    <tr>
+                        <td style="padding: 28px 40px;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                <tr>
+                                    <td style="border-radius: 8px; background-color: #18181b; text-align: center;">
+                                        <a th:href="${shopLink}"
+                                           style="display: inline-block; width: 100%; padding: 14px 0; color: #fafafa; text-decoration: none; font-size: 14px; font-weight: 500; letter-spacing: -0.01em; box-sizing: border-box;">
+                                            Bắt đầu mua sắm
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Closing -->
+                    <tr>
+                        <td style="padding: 0 40px;">
+                            <p style="margin: 0; color: #3f3f46; font-size: 15px; line-height: 1.7;">
+                                Chúc bạn mua sắm vui vẻ!<br>
+                                <strong style="color: #09090b;">Đội ngũ TechHub</strong>
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Spacer -->
+                    <tr>
+                        <td style="padding: 32px 0 0;"></td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="padding: 20px 40px 32px; border-top: 1px solid #e4e4e7;">
+                            <p style="margin: 0 0 4px; color: #a1a1aa; font-size: 12px; text-align: center; line-height: 1.5;">
+                                Email này được gửi tự động từ TechHub.
+                            </p>
+                            <p style="margin: 0 0 4px; color: #a1a1aa; font-size: 12px; text-align: center; line-height: 1.5;">
+                                Cần hỗ trợ? Liên hệ <a href="mailto:support@techhub.com" style="color: #71717a; text-decoration: underline;">support@techhub.com</a>
+                            </p>
+                            <p style="margin: 0; color: #a1a1aa; font-size: 12px; text-align: center; line-height: 1.5;">
+                                &copy; 2026 TechHub. All rights reserved.
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

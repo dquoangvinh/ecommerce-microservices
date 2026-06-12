@@ -1,0 +1,45 @@
+# Local Development Profile
+# This file contains local-specific overrides only.
+
+# OAuth2/Keycloak enabled — each service validates JWT independently (Zero Trust / Defense in Depth)
+# Keycloak runs in Docker on port 8180
+# CORS disabled — API Gateway handles CORS to avoid duplicate headers
+app:
+  security:
+    oauth2:
+      enabled: true
+    cors:
+      enabled: false
+
+spring:
+  # Override datasource for single postgres instance with multiple DBs
+  datasource:
+    url: jdbc:postgresql://localhost:5432/orderdb
+    username: postgres
+    password: postgres
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+# Disable OTLP metrics for local dev (tracing enabled for Jaeger demo)
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  tracing:
+    export:
+      enabled: true
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE

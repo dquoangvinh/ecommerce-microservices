@@ -1,0 +1,116 @@
+# ============================================
+# Spring Boot Dockerfile Template
+# Multi-stage build for optimized production images
+# ============================================
+# Usage:
+#   Replace ${SERVICE_NAME} with actual service name
+#   Replace ${SERVICE_PORT} with actual port number
+#
+# Build:
+#   docker build -f docker/dockerfiles/Dockerfile.spring-boot.template \
+#     --build-arg SERVICE_NAME=user-service \
+#     --build-arg SERVICE_PORT=8081 \
+#     -t ecommerce/user-service:latest .
+# ============================================
+
+# ============================================
+# Stage 1: Build
+# ============================================
+FROM eclipse-temurin:25-jdk AS builder
+
+# Build arguments
+ARG SERVICE_NAME
+ARG SERVICE_MODULE_PATH=services/${SERVICE_NAME}
+
+WORKDIR /app
+
+# Copy Maven wrapper and pom files first for caching
+COPY .mvn/ .mvn/
+COPY mvnw pom.xml ./
+
+# Copy shared modules pom files
+COPY shared/common-lib/pom.xml shared/common-lib/
+COPY shared/security-lib/pom.xml shared/security-lib/
+COPY shared/event-lib/pom.xml shared/event-lib/
+
+# Copy infrastructure modules pom files
+COPY infrastructure/api-gateway/pom.xml infrastructure/api-gateway/
+COPY infrastructure/config-server/pom.xml infrastructure/config-server/
+COPY infrastructure/admin-server/pom.xml infrastructure/admin-server/
+
+# Copy all services pom files
+COPY services/user-service/pom.xml services/user-service/
+COPY services/product-service/pom.xml services/product-service/
+COPY services/inventory-service/pom.xml services/inventory-service/
+COPY services/order-service/pom.xml services/order-service/
+COPY services/payment-service/pom.xml services/payment-service/
+COPY services/notification-service/pom.xml services/notification-service/
+COPY services/cart-service/pom.xml services/cart-service/
+COPY services/search-service/pom.xml services/search-service/
+
+# Download dependencies (cached layer)
+RUN chmod +x mvnw && ./mvnw dependency:go-offline -B -DskipTests
+
+# Copy source code
+COPY shared/ shared/
+COPY ${SERVICE_MODULE_PATH}/src ${SERVICE_MODULE_PATH}/src
+
+# Build the application
+RUN ./mvnw clean package -pl ${SERVICE_MODULE_PATH} -am -DskipTests -B
+
+# Extract layers for optimized startup
+RUN java -Djarmode=tools -jar ${SERVICE_MODULE_PATH}/target/*.jar extract --layers --destination extracted
+
+# ============================================
+# Stage 2: Runtime
+# ============================================
+FROM eclipse-temurin:25-jre
+
+# Build arguments
+ARG SERVICE_NAME
+ARG SERVICE_PORT=8080
+ARG SERVICE_MODULE_PATH=services/${SERVICE_NAME}
+
+# Labels
+LABEL maintainer="ecommerce-team"
+LABEL service="${SERVICE_NAME}"
+LABEL version="1.0.0"
+
+# Environment variables
+ENV SERVICE_NAME=${SERVICE_NAME}
+ENV SERVER_PORT=${SERVICE_PORT}
+ENV SPRING_PROFILES_ACTIVE=docker
+ENV TZ=UTC
+
+# JVM settings for containers
+ENV JAVA_OPTS="-XX:+UseContainerSupport \
+    -XX:MaxRAMPercentage=75.0 \
+    -XX:InitialRAMPercentage=50.0 \
+    -XX:+UseZGC \
+    -XX:+ExitOnOutOfMemoryError \
+    -Djava.security.egd=file:/dev/./urandom"
+
+# Create non-root user for security
+RUN groupadd --gid 1000 appgroup && \
+    useradd --uid 1000 --gid appgroup --shell /bin/bash --create-home appuser
+
+WORKDIR /app
+
+# Copy extracted layers (optimized for Docker layer caching)
+COPY --from=builder --chown=appuser:appgroup /app/extracted/dependencies/ ./
+COPY --from=builder --chown=appuser:appgroup /app/extracted/spring-boot-loader/ ./
+COPY --from=builder --chown=appuser:appgroup /app/extracted/snapshot-dependencies/ ./
+COPY --from=builder --chown=appuser:appgroup /app/extracted/application/ ./
+
+# Switch to non-root user
+USER appuser
+
+# Expose port
+EXPOSE ${SERVICE_PORT}
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:${SERVER_PORT}/actuator/health/liveness || exit 1
+
+# Run application with layered jar
+ENTRYPOINT ["sh", "-c", "exec java ${JAVA_OPTS} org.springframework.boot.loader.launch.JarLauncher"]

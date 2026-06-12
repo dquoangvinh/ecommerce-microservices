@@ -1,0 +1,59 @@
+// ============================================
+// Grafana Alloy - Log Collector Configuration
+// Replaces deprecated Promtail (EOL March 2026)
+// Docs: https://grafana.com/docs/alloy/latest/
+// ============================================
+
+// Send Alloy's own internal logs to Loki
+logging {
+  level    = "info"
+  format   = "logfmt"
+  write_to = [loki.relabel.alloy_logs.receiver]
+}
+
+// Auto-discover all Docker containers on this host
+discovery.docker "local_docker" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "10s"
+}
+
+// Extract container_name as service_name label (Docker prefixes with "/")
+discovery.relabel "docker_logs" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "service_name"
+  }
+}
+
+// Collect logs from Docker containers (stdout/stderr)
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.local_docker.targets
+  relabel_rules = discovery.relabel.docker_logs.rules
+
+  labels = {
+    job = "docker",
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}
+
+// Push logs to Loki
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// Tag Alloy's own logs
+loki.relabel "alloy_logs" {
+  forward_to = [loki.write.loki.receiver]
+
+  rule {
+    target_label = "service_name"
+    replacement  = "alloy"
+  }
+}

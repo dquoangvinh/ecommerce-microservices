@@ -1,0 +1,211 @@
+# ============================================
+# Release Workflow
+# ============================================
+# Creates releases with semantic versioning
+# Triggers on version tags (v*)
+# ============================================
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  # ============================================
+  # Build Release
+  # ============================================
+  build:
+    name: Build Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get version
+        id: version
+        run: echo "version=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+
+      - name: Generate changelog
+        id: changelog
+        run: |
+          # Get previous tag
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+
+          if [[ -n "$PREV_TAG" ]]; then
+            CHANGELOG=$(git log --pretty=format:"- %s (%h)" $PREV_TAG..HEAD)
+          else
+            CHANGELOG=$(git log --pretty=format:"- %s (%h)")
+          fi
+
+          echo "changelog<<EOF" >> $GITHUB_OUTPUT
+          echo "$CHANGELOG" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+  # ============================================
+  # Build and Push Images
+  # ============================================
+  docker:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+    needs: build
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: api-gateway
+            dockerfile: infrastructure/api-gateway/Dockerfile
+            context: .
+          - service: user-service
+            dockerfile: services/user-service/Dockerfile
+            context: .
+          - service: product-service
+            dockerfile: services/product-service/Dockerfile
+            context: .
+          - service: order-service
+            dockerfile: services/order-service/Dockerfile
+            context: .
+          - service: payment-service
+            dockerfile: services/payment-service/Dockerfile
+            context: .
+          - service: inventory-service
+            dockerfile: services/inventory-service/Dockerfile
+            context: .
+          - service: cart-service
+            dockerfile: services/cart-service/Dockerfile
+            context: .
+          - service: notification-service
+            dockerfile: services/notification-service/Dockerfile
+            context: .
+          - service: search-service
+            dockerfile: services/search-service/Dockerfile
+            context: .
+          - service: recommendation-ml
+            dockerfile: services/recommendation-ml/Dockerfile
+            context: services/recommendation-ml
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/ecommerce/${{ matrix.service }}:${{ github.ref_name }}
+            ghcr.io/${{ github.repository_owner }}/ecommerce/${{ matrix.service }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          platforms: linux/amd64,linux/arm64
+
+  # Build frontend
+  docker-frontend:
+    name: Build Frontend Image
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend/web-app
+          file: frontend/web-app/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/ecommerce/web-app:${{ github.ref_name }}
+            ghcr.io/${{ github.repository_owner }}/ecommerce/web-app:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          platforms: linux/amd64,linux/arm64
+
+  # ============================================
+  # Create Release
+  # ============================================
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    needs: [docker, docker-frontend]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate Release Notes
+        id: notes
+        run: |
+          # Generate release notes from commits
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+
+          echo "# Release ${{ github.ref_name }}" > notes.md
+          echo "" >> notes.md
+          echo "## What's Changed" >> notes.md
+
+          if [[ -n "$PREV_TAG" ]]; then
+            git log --pretty=format:"- %s by @%an" $PREV_TAG..HEAD >> notes.md
+          else
+            git log --pretty=format:"- %s by @%an" >> notes.md
+          fi
+
+          echo "" >> notes.md
+          echo "## Docker Images" >> notes.md
+          echo "" >> notes.md
+          echo "All images are available at \`ghcr.io/${{ github.repository_owner }}/ecommerce/<service>:${{ github.ref_name }}\`" >> notes.md
+          echo "" >> notes.md
+          echo "### Services" >> notes.md
+          echo "- api-gateway" >> notes.md
+          echo "- user-service" >> notes.md
+          echo "- product-service" >> notes.md
+          echo "- order-service" >> notes.md
+          echo "- payment-service" >> notes.md
+          echo "- inventory-service" >> notes.md
+          echo "- cart-service" >> notes.md
+          echo "- notification-service" >> notes.md
+          echo "- search-service" >> notes.md
+          echo "- recommendation-ml" >> notes.md
+          echo "- web-app" >> notes.md
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Release ${{ github.ref_name }}
+          body_path: notes.md
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') }}
+          generate_release_notes: true

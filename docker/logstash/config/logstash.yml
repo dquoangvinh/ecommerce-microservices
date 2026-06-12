@@ -1,0 +1,10 @@
+# Logstash Configuration
+
+http.host: "0.0.0.0"
+path.config: /usr/share/logstash/pipeline
+
+# Monitoring
+xpack.monitoring.enabled: false
+
+# Log level
+log.level: info

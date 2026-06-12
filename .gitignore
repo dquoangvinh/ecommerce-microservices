@@ -1,0 +1,181 @@
+# ==========================
+# Build outputs
+# ==========================
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# ==========================
+# IDE - IntelliJ IDEA
+# ==========================
+.idea/
+*.iml
+*.ipr
+*.iws
+.idea_modules/
+atlassian-ide-plugin.xml
+
+# ==========================
+# IDE - Eclipse
+# ==========================
+.project
+.classpath
+.settings/
+bin/
+.metadata/
+
+# ==========================
+# IDE - VS Code
+# ==========================
+.vscode/
+*.code-workspace
+.history/
+
+# ==========================
+# IDE - NetBeans
+# ==========================
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# ==========================
+# Maven
+# ==========================
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# ==========================
+# Logs
+# ==========================
+*.log
+logs/
+
+# ==========================
+# OS Generated Files
+# ==========================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# ==========================
+# Environment & Secrets
+# ==========================
+.env
+.env.local
+.env.*.local
+*.env
+.envrc
+
+# Secrets
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+credentials.json
+secrets.json
+application-secrets.yml
+application-secrets.properties
+
+# ==========================
+# Docker
+# ==========================
+docker-compose.override.yml
+
+# ==========================
+# Kubernetes
+# ==========================
+*.kubeconfig
+
+# ==========================
+# Node.js / Frontend
+# ==========================
+node_modules/
+.npm/
+.pnpm-store/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Next.js
+frontend/web-app/.next/
+frontend/web-app/out/
+frontend/web-app/.turbo/
+frontend/web-app/.vercel/
+
+# ==========================
+# Testing
+# ==========================
+coverage/
+*.lcov
+.nyc_output/
+test-results/
+junit.xml
+
+# ==========================
+# Temporary files
+# ==========================
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# ==========================
+# Cache
+# ==========================
+.cache/
+.gradle/
+.m2/
+
+# ==========================
+# GraalVM Native Image
+# ==========================
+*.dll
+*.dylib
+*.so
+
+# ==========================
+# Miscellaneous
+# ==========================
+*.orig
+*.rej
+*.patch
+.tool-versions
+nul
+
+# --- portfolio hygiene (added) ---
+services/recommendation-ml/venv/
+**/__pycache__/
+*.pyc
+services/recommendation-ml/models/
+*.log
+.env
+.env.local
+.mcp.json
+.claude/
+.codex/
+.cursor/
+.factory/

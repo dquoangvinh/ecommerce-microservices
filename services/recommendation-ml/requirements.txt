@@ -1,0 +1,25 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.34.0
+numpy>=1.26.0,<2.0.0
+scipy>=1.14.0
+pandas>=2.2.0,<2.3.0
+psycopg2-binary>=2.9.10
+pgvector>=0.3.6
+joblib>=1.4.0
+pydantic>=2.10.0
+pydantic-settings>=2.7.0
+redis>=5.2.0
+confluent-kafka>=2.6.0
+apscheduler>=3.10.0
+tenacity>=9.0.0
+# cornac installed separately via --no-deps in Dockerfile (avoid numpy conflict)
+# Keeping reference here for local dev: pip install --no-deps cornac>=2.3.5
+sentence-transformers>=3.3.0
+# Sequential recommendation (SASRec via RecTools, ACM RecSys 2025)
+rectools[torch]>=0.18.0
+pytorch-lightning>=2.5.0
+# Learning-to-Rank reranker (two-stage architecture)
+lightgbm>=4.5.0
+# PyTorch installed separately in Dockerfile (CPU-only for container, ~3GB smaller)
+# Local dev: pip install torch --index-url https://download.pytorch.org/whl/cu128 (GPU)
+#            or       torch --index-url https://download.pytorch.org/whl/cpu (CPU)

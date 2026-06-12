@@ -1,0 +1,129 @@
+spring:
+  application:
+    name: search-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration
+  elasticsearch:
+    uris: ${ELASTICSEARCH_URI:http://localhost:9200}
+    # Only set credentials when ES security is enabled
+    # When xpack.security.enabled=false, don't send credentials
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: search-service
+      auto-offset-reset: earliest
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/ecommerce}
+
+# E-Commerce Properties
+app:
+  # Disable JPA auditing for this service (uses Elasticsearch only, no JPA)
+  jpa:
+    auditing:
+      enabled: false
+  security:
+    oauth2:
+      enabled: true
+      issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/ecommerce}
+      client-id: api-gateway
+      principal-claim-name: preferred_username
+      realm: ecommerce
+    cors:
+      allowed-origins:
+        - http://localhost:3000
+        - http://localhost:8080
+      allow-credentials: true
+    public-endpoints:
+      - /actuator/health/**
+      - /api/v1/search/**
+
+server:
+  port: ${SERVER_PORT:8088}
+  shutdown: graceful
+
+# Actuator & Observability
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5, 0.75, 0.95, 0.99
+  # Tracing (OpenTelemetry)
+  tracing:
+    enabled: true
+    sampling:
+      probability: ${OTEL_SAMPLING_PROBABILITY:1.0}
+    propagation:
+      type: w3c
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    com.ecommerce.search: DEBUG
+    org.springframework.security: INFO
+    io.opentelemetry: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{traceId:-},%X{spanId:-}] %-5level %logger{36} - %msg%n"
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  kafka:
+    bootstrap-servers: localhost:9092
+
+# Disable OAuth2/Keycloak for local dev
+app:
+  security:
+    oauth2:
+      enabled: false
+
+# Disable OTLP metrics for local dev
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  tracing:
+    enabled: false

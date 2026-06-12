@@ -1,0 +1,83 @@
+# Security Configuration Example for Microservices
+# Copy relevant sections to your service's application.yml
+
+# ============================================
+# Spring Security OAuth2 Resource Server
+# ============================================
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Keycloak issuer URI - JWT tokens will be validated against this
+          issuer-uri: http://localhost:8180/realms/ecommerce
+          # JWK Set URI (auto-discovered from issuer-uri, but can be explicit)
+          # jwk-set-uri: http://localhost:8180/realms/ecommerce/protocol/openid-connect/certs
+
+# ============================================
+# E-Commerce Security Properties
+# ============================================
+app:
+  security:
+    # OAuth2/Keycloak Configuration
+    oauth2:
+      # Enable OAuth2 Resource Server mode (default: true)
+      # Set to false to use legacy JWT filter
+      enabled: true
+      # Keycloak issuer URI (realm URL)
+      issuer-uri: http://localhost:8180/realms/ecommerce
+      # OAuth2 client ID (for extracting client-specific roles)
+      client-id: api-gateway
+      # JWT claim to use as the principal name
+      principal-claim-name: preferred_username
+      # Keycloak realm name
+      realm: ecommerce
+
+    # CORS Configuration
+    cors:
+      allowed-origins:
+        - http://localhost:3000
+        - http://localhost:8080
+      allowed-methods:
+        - GET
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+        - OPTIONS
+      allowed-headers:
+        - "*"
+      exposed-headers:
+        - Authorization
+        - X-Correlation-ID
+        - X-Request-ID
+      allow-credentials: true
+      max-age: 3600
+
+    # Public Endpoints (no authentication required)
+    public-endpoints:
+      - /api/v1/auth/**
+      - /api/v1/public/**
+      - /health
+      - /ready
+
+    # Legacy JWT Configuration (only used when oauth2.enabled=false)
+    jwt:
+      secret: ${JWT_SECRET:your-very-long-and-secure-secret-key-that-should-be-at-least-256-bits}
+      expiration-ms: 86400000    # 24 hours
+      refresh-expiration-ms: 604800000  # 7 days
+
+# ============================================
+# Test Users (for development only)
+# ============================================
+# Username: admin    Password: Admin@123   Roles: ADMIN, USER
+# Username: user     Password: User@123    Roles: USER
+
+# ============================================
+# Keycloak URLs Reference
+# ============================================
+# Admin Console: http://localhost:8180/admin
+# Account Console: http://localhost:8180/realms/ecommerce/account
+# OpenID Configuration: http://localhost:8180/realms/ecommerce/.well-known/openid-configuration
+# Token Endpoint: http://localhost:8180/realms/ecommerce/protocol/openid-connect/token
+# JWKS Endpoint: http://localhost:8180/realms/ecommerce/protocol/openid-connect/certs

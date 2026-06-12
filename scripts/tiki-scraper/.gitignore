@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Scraped data (don't commit to git)
+data/products/
+data/images/
+
+# Keep data folders structure
+!data/.gitkeep
+!data/products/.gitkeep
+!data/images/.gitkeep
+
+# Logs
+*.log
+npm-debug.log*
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

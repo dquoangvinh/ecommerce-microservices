@@ -1,0 +1,4 @@
+com.ecommerce.common.autoconfigure.EcommerceCommonAutoConfiguration
+com.ecommerce.security.SecurityAutoConfiguration
+com.ecommerce.event.autoconfigure.EcommerceEventAutoConfiguration
+com.ecommerce.event.outbox.OutboxAutoConfiguration

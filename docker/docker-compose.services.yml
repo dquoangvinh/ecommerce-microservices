@@ -1,0 +1,671 @@
+# ============================================
+# E-Commerce Microservices - Application Services
+# ============================================
+# This file defines all application services (backend + frontend)
+# Use with: docker compose -f docker-compose.yml -f docker-compose.services.yml up -d
+#
+# Prerequisites: Start infrastructure services first
+#   docker compose up -d
+#
+# 12-Factor App: All environment-specific config is via env vars.
+# No Spring profile files (application-docker.yml) needed.
+# ============================================
+
+services:
+  # ============================================
+  # Frontend
+  # ============================================
+  web-app:
+    build:
+      context: ../frontend/web-app
+      dockerfile: Dockerfile
+      args:
+        # Server-side fetch URL for rewrites() (Docker internal network)
+        INTERNAL_API_URL: ${INTERNAL_API_URL:-http://api-gateway:8080}
+        # Browser-side URL, inlined into client bundle at build time
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+        # Public client config (non-secret) — must be baked at build time
+        NEXT_PUBLIC_APP_URL: http://localhost:3000
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+        NEXT_PUBLIC_FIREBASE_API_KEY: your-firebase-api-key
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ecommerce-38806.firebaseapp.com
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: ecommerce-38806
+        NEXT_PUBLIC_FIREBASE_APP_ID: "1:858051057566:web:9178e2bf4b7ff97eb1e88f"
+    image: ecommerce/web-app:latest
+    container_name: ecommerce-web-app
+    restart: unless-stopped
+    # All app secrets (AUTH_SECRET/NEXTAUTH_SECRET, RESEND_API_KEY, EMAIL_FROM,
+    # INTERNAL_EMAIL_API_KEY, Google/Facebook OAuth, Turnstile secret, the real
+    # Keycloak frontend client id/secret, …) come from the frontend's own
+    # .env.local — the SAME file `npm run dev` uses — so nothing is duplicated
+    # or drifts. `environment:` below overrides ONLY the URLs/issuers that must
+    # differ inside Docker (compose: environment takes precedence over env_file).
+    env_file:
+      - ../frontend/web-app/.env.local
+    environment:
+      - NODE_ENV=production
+      # Browser-facing API (already baked at build; harmless at runtime)
+      - NEXT_PUBLIC_API_URL=http://localhost:8080
+      # Server-side (container → gateway) calls
+      - INTERNAL_API_URL=http://api-gateway:8080
+      - NEXTAUTH_URL=http://localhost:3000
+      - AUTH_TRUST_HOST=true
+      # Keycloak split-URL (see auth.config.ts): the BROWSER uses the PUBLIC
+      # localhost:8180 (matches the id_token `iss`); the CONTAINER uses the
+      # INTERNAL keycloak:8180 for discovery/token/userinfo/jwks/refresh.
+      - AUTH_KEYCLOAK_ISSUER=http://localhost:8180/realms/ecommerce
+      - KEYCLOAK_PUBLIC_ISSUER=http://localhost:8180/realms/ecommerce
+      - KEYCLOAK_INTERNAL_ISSUER=http://keycloak:8180/realms/ecommerce
+      # user-service back-channel (server-side) → internal hostname
+      - USER_SERVICE_API_URL=http://user-service:8081
+      - USER_SERVICE_JWKS_URL=http://user-service:8081/api/v1/auth/.well-known/jwks.json
+    ports:
+      - "3000:3000"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    networks:
+      - ecommerce-network
+    healthcheck:
+      # Use 127.0.0.1 instead of localhost to avoid IPv6 resolution issues in Alpine
+      # Liveness only: the container is "healthy" when the Next server is up.
+      # The full /api/health also probes the gateway (server-side) which is a
+      # readiness concern, NOT a reason to mark the frontend container dead.
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health?type=liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+        reservations:
+          memory: 256M
+
+  # ============================================
+  # Infrastructure Services
+  # ============================================
+  api-gateway:
+    build:
+      context: ..
+      dockerfile: infrastructure/api-gateway/Dockerfile
+    image: ecommerce/api-gateway:latest
+    container_name: ecommerce-api-gateway
+    restart: unless-stopped
+    environment:
+      # No SPRING_PROFILES_ACTIVE needed - all config via env vars (12-Factor)
+      # Redis
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      # Service route URIs (used by GatewayConfig.java)
+      - APP_ROUTES_USER_SERVICE=http://user-service:8081
+      - APP_ROUTES_PRODUCT_SERVICE=http://product-service:8082
+      - APP_ROUTES_ORDER_SERVICE=http://order-service:8083
+      - APP_ROUTES_PAYMENT_SERVICE=http://payment-service:8084
+      - APP_ROUTES_INVENTORY_SERVICE=http://inventory-service:8085
+      - APP_ROUTES_CART_SERVICE=http://cart-service:8086
+      - APP_ROUTES_SEARCH_SERVICE=http://search-service:8088
+      - APP_ROUTES_RECOMMENDATION_SERVICE=http://recommendation-ml:8092
+      # Gateway shared secret (defense-in-depth for downstream services)
+      - APP_GATEWAY_SECRET=${GATEWAY_SECRET:-change-me-in-production}
+      # JWT / Security
+      # ISSUER_URI = public issuer the token carries (frontend authenticates via
+      # host localhost:8180). JWKS_URI = internal Docker address used to fetch
+      # signing keys. Decoupled in OAuth2ResourceServerConfig — see application.yml.
+      - KEYCLOAK_ISSUER_URI=http://localhost:8180/realms/ecommerce
+      - KEYCLOAK_JWKS_URI=http://keycloak:8180/realms/ecommerce/protocol/openid-connect/certs
+      - USER_SERVICE_JWKS_URI=http://user-service:8081/api/v1/auth/.well-known/jwks.json
+      # Observability — endpoint MUST end with /v1/traces (Spring Boot OTLP
+      # exporter does not auto-append the signal path → bare host = 404).
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318/v1/traces
+      - OTEL_SAMPLING_PROBABILITY=${OTEL_SAMPLING_PROBABILITY:-1.0}
+      # Disable OTLP metrics until micrometer-registry-otlp is in Docker image
+      - MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false
+      # Disable Spring Cloud Kubernetes auto-detection
+      - SPRING_CLOUD_KUBERNETES_ENABLED=false
+    ports:
+      - "8080:8080"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+        reservations:
+          memory: 384M
+
+  # ============================================
+  # Business Services
+  # ============================================
+  user-service:
+    build:
+      context: ..
+      dockerfile: services/user-service/Dockerfile
+    image: ecommerce/user-service:latest
+    container_name: ecommerce-user-service
+    restart: unless-stopped
+    environment:
+      # Add 'vault' to SPRING_PROFILES_ACTIVE to enable Vault integration
+      - SPRING_PROFILES_ACTIVE=${USER_SERVICE_PROFILES:-}
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_USER_DB:-userdb}
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      # Flyway debug logging
+      - LOGGING_LEVEL_ORG_FLYWAYDB=DEBUG
+      # Spring Boot debug for auto-configuration report
+      - DEBUG=true
+      - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      - KEYCLOAK_ISSUER_URI=${KEYCLOAK_ISSUER:-http://keycloak:8180/realms/ecommerce}
+      # Decouple key fetch from issuer validation: fetch JWKS via the INTERNAL
+      # Docker hostname (no OIDC discovery → no "Issuer did not match" crash when
+      # Keycloak is pinned to advertise the PUBLIC localhost:8180 issuer). The
+      # iss claim is validated against app.security.oauth2.accepted-issuer
+      # (defaults to the public http://localhost:8180/realms/ecommerce the
+      # frontend-issued tokens carry). Mirrors the api-gateway setup.
+      - APP_SECURITY_OAUTH2_JWK_SET_URI=http://keycloak:8180/realms/ecommerce/protocol/openid-connect/certs
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+      - OTEL_SAMPLING_PROBABILITY=${OTEL_SAMPLING_PROBABILITY:-1.0}
+      # Disable OTLP metrics until micrometer-registry-otlp is in Docker image
+      - MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false
+      # JWT RSA Keys (CRITICAL - service will not start without these!)
+      - JWT_PRIVATE_KEY=${JWT_PRIVATE_KEY:-}
+      - JWT_PUBLIC_KEY=${JWT_PUBLIC_KEY:-}
+      - JWT_KEY_ID=${JWT_KEY_ID:-user-service-key-1}
+      # Redis configuration
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+        reservations:
+          memory: 256M
+
+  product-service:
+    build:
+      context: ..
+      dockerfile: services/product-service/Dockerfile
+    image: ecommerce/product-service:latest
+    container_name: ecommerce-product-service
+    restart: unless-stopped
+    environment:
+      # Database
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      # Kafka
+      - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      # Redis
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      # Security
+      - KEYCLOAK_ISSUER_URI=${KEYCLOAK_ISSUER:-http://keycloak:8180/realms/ecommerce}
+      # Decouple key fetch from issuer validation: fetch JWKS via the INTERNAL
+      # Docker hostname (no OIDC discovery → no "Issuer did not match" crash when
+      # Keycloak is pinned to advertise the PUBLIC localhost:8180 issuer). The
+      # iss claim is validated against app.security.oauth2.accepted-issuer
+      # (defaults to the public http://localhost:8180/realms/ecommerce the
+      # frontend-issued tokens carry). Mirrors the api-gateway setup.
+      - APP_SECURITY_OAUTH2_JWK_SET_URI=http://keycloak:8180/realms/ecommerce/protocol/openid-connect/certs
+      # Observability
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+      - OTEL_SAMPLING_PROBABILITY=${OTEL_SAMPLING_PROBABILITY:-1.0}
+      # Disable OTLP metrics until micrometer-registry-otlp is in Docker image
+      - MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+        reservations:
+          memory: 256M
+
+  order-service:
+    build:
+      context: ..
+      dockerfile: services/order-service/Dockerfile
+    image: ecommerce/order-service:latest
+    container_name: ecommerce-order-service
+    restart: unless-stopped
+    environment:
+      # Database
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=orderdb
+      - DB_USERNAME=${POSTGRES_USER:-postgres}
+      - DB_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      # Kafka
+      - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      # Redis for saga state persistence
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
+      # Security
+      - KEYCLOAK_ISSUER_URI=${KEYCLOAK_ISSUER:-http://keycloak:8180/realms/ecommerce}
+      # Decouple key fetch from issuer validation: fetch JWKS via the INTERNAL
+      # Docker hostname (no OIDC discovery → no "Issuer did not match" crash when
+      # Keycloak is pinned to advertise the PUBLIC localhost:8180 issuer). The
+      # iss claim is validated against app.security.oauth2.accepted-issuer
+      # (defaults to the public http://localhost:8180/realms/ecommerce the
+      # frontend-issued tokens carry). Mirrors the api-gateway setup.
+      - APP_SECURITY_OAUTH2_JWK_SET_URI=http://keycloak:8180/realms/ecommerce/protocol/openid-connect/certs
+      # Inter-service client — Docker network hostname, NOT localhost.
+      # order-service runs in a container; localhost:8082 = itself, not
+      # product-service. Same root cause as the cart-service fix.
+      - PRODUCT_SERVICE_URL=http://product-service:8082
+      # Observability
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+      - OTEL_SAMPLING_PROBABILITY=${OTEL_SAMPLING_PROBABILITY:-1.0}
+      # Disable OTLP metrics until micrometer-registry-otlp is in Docker image
+      - MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+        reservations:
+          memory: 256M
+
+  payment-service:
+    build:
+      context: ..
+      dockerfile: services/payment-service/Dockerfile
+    image: ecommerce/payment-service:latest
+    container_name: ecommerce-payment-service
+    restart: unless-stopped
+    environment:
+      # Database
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=paymentdb
+      - DB_USERNAME=${POSTGRES_USER:-postgres}
+      - DB_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      # Kafka
+      - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      # Security
+      - KEYCLOAK_ISSUER_URI=${KEYCLOAK_ISSUER:-http://keycloak:8180/realms/ecommerce}
+      # Decouple key fetch from issuer validation: fetch JWKS via the INTERNAL
+      # Docker hostname (no OIDC discovery → no "Issuer did not match" crash when
+      # Keycloak is pinned to advertise the PUBLIC localhost:8180 issuer). The
+      # iss claim is validated against app.security.oauth2.accepted-issuer
+      # (defaults to the public http://localhost:8180/realms/ecommerce the
+      # frontend-issued tokens carry). Mirrors the api-gateway setup.
+      - APP_SECURITY_OAUTH2_JWK_SET_URI=http://keycloak:8180/realms/ecommerce/protocol/openid-connect/certs
+      # Observability
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+      - OTEL_SAMPLING_PROBABILITY=${OTEL_SAMPLING_PROBABILITY:-1.0}
+      # Disable OTLP metrics until micrometer-registry-otlp is in Docker image
+      - MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false
+    ports:
+      - "8084:8084"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+        reservations:
+          memory: 256M
+
+  inventory-service:
+    build:
+      context: ..
+      dockerfile: services/inventory-service/Dockerfile
+    image: ecommerce/inventory-service:latest
+    container_name: ecommerce-inventory-service
+    restart: unless-stopped
+    environment:
+      # Database
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=inventorydb
+      - DB_USERNAME=${POSTGRES_USER:-postgres}
+      - DB_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      # Kafka
+      - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      # Redis
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      # Security
+      - KEYCLOAK_ISSUER_URI=${KEYCLOAK_ISSUER:-http://keycloak:8180/realms/ecommerce}
+      # Decouple key fetch from issuer validation: fetch JWKS via the INTERNAL
+      # Docker hostname (no OIDC discovery → no "Issuer did not match" crash when
+      # Keycloak is pinned to advertise the PUBLIC localhost:8180 issuer). The
+      # iss claim is validated against app.security.oauth2.accepted-issuer
+      # (defaults to the public http://localhost:8180/realms/ecommerce the
+      # frontend-issued tokens carry). Mirrors the api-gateway setup.
+      - APP_SECURITY_OAUTH2_JWK_SET_URI=http://keycloak:8180/realms/ecommerce/protocol/openid-connect/certs
+      # Inter-service client — Docker network hostname, NOT localhost.
+      # inventory-service runs in a container; localhost:8082 = itself, not
+      # product-service. Same root cause as the cart-service fix.
+      - PRODUCT_SERVICE_URL=http://product-service:8082
+      # Observability
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+      - OTEL_SAMPLING_PROBABILITY=${OTEL_SAMPLING_PROBABILITY:-1.0}
+      # Disable OTLP metrics until micrometer-registry-otlp is in Docker image
+      - MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false
+    ports:
+      - "8085:8085"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+        reservations:
+          memory: 256M
+
+  notification-service:
+    build:
+      context: ..
+      dockerfile: services/notification-service/Dockerfile
+    image: ecommerce/notification-service:latest
+    container_name: ecommerce-notification-service
+    restart: unless-stopped
+    environment:
+      # MongoDB
+      - SPRING_MONGODB_URI=mongodb://${MONGODB_ROOT_USERNAME:-admin}:${MONGODB_ROOT_PASSWORD:-admin_password}@mongodb:27017/${MONGODB_DATABASE:-notificationdb}?authSource=admin
+      # Kafka
+      - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      # Email/SMTP (Brevo - https://brevo.com)
+      - MAIL_ENABLED=${MAIL_ENABLED:-true}
+      - MAIL_HOST=${MAIL_HOST:-smtp-relay.brevo.com}
+      - MAIL_PORT=${MAIL_PORT:-587}
+      - MAIL_USERNAME=${MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
+      - MAIL_FROM=${MAIL_FROM:-}
+      - MAIL_FROM_NAME=${MAIL_FROM_NAME:-TechHub}
+      # Frontend URL (for email links)
+      - FRONTEND_BASE_URL=${NEXTAUTH_URL:-http://localhost:3000}
+      # Security
+      - KEYCLOAK_ISSUER_URI=${KEYCLOAK_ISSUER:-http://keycloak:8180/realms/ecommerce}
+      # Decouple key fetch from issuer validation: fetch JWKS via the INTERNAL
+      # Docker hostname (no OIDC discovery → no "Issuer did not match" crash when
+      # Keycloak is pinned to advertise the PUBLIC localhost:8180 issuer). The
+      # iss claim is validated against app.security.oauth2.accepted-issuer
+      # (defaults to the public http://localhost:8180/realms/ecommerce the
+      # frontend-issued tokens carry). Mirrors the api-gateway setup.
+      - APP_SECURITY_OAUTH2_JWK_SET_URI=http://keycloak:8180/realms/ecommerce/protocol/openid-connect/certs
+      # Observability
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+      - OTEL_SAMPLING_PROBABILITY=${OTEL_SAMPLING_PROBABILITY:-1.0}
+      - MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false
+      # Use docker profile
+      - SPRING_PROFILES_ACTIVE=docker
+    ports:
+      - "8087:8087"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8087/actuator/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+        reservations:
+          memory: 256M
+
+  cart-service:
+    build:
+      context: ..
+      dockerfile: services/cart-service/Dockerfile
+    image: ecommerce/cart-service:latest
+    container_name: ecommerce-cart-service
+    restart: unless-stopped
+    environment:
+      # Redis
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      # Security
+      - KEYCLOAK_ISSUER_URI=${KEYCLOAK_ISSUER:-http://keycloak:8180/realms/ecommerce}
+      # Decouple key fetch from issuer validation: fetch JWKS via the INTERNAL
+      # Docker hostname (no OIDC discovery → no "Issuer did not match" crash when
+      # Keycloak is pinned to advertise the PUBLIC localhost:8180 issuer). The
+      # iss claim is validated against app.security.oauth2.accepted-issuer
+      # (defaults to the public http://localhost:8180/realms/ecommerce the
+      # frontend-issued tokens carry). Mirrors the api-gateway setup.
+      - APP_SECURITY_OAUTH2_JWK_SET_URI=http://keycloak:8180/realms/ecommerce/protocol/openid-connect/certs
+      # Inter-service client — Docker network hostname, NOT localhost.
+      # cart-service runs in a container; localhost:8082 = itself, not
+      # product-service. Missing this env made addItem fail with
+      # "Product not found" (I/O error reaching product-service).
+      - PRODUCT_SERVICE_URL=http://product-service:8082
+      # Kafka internal listener (host localhost:9092 unreachable from container)
+      - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      # Observability
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+      - OTEL_SAMPLING_PROBABILITY=${OTEL_SAMPLING_PROBABILITY:-1.0}
+      # Disable OTLP metrics until micrometer-registry-otlp is in Docker image
+      - MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false
+    ports:
+      - "8086:8086"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+        reservations:
+          memory: 256M
+
+  search-service:
+    build:
+      context: ..
+      dockerfile: services/search-service/Dockerfile
+    image: ecommerce/search-service:latest
+    container_name: ecommerce-search-service
+    restart: unless-stopped
+    environment:
+      # Elasticsearch
+      - ELASTICSEARCH_URI=http://elasticsearch:9200
+      # Redis — required: application.yml defaults spring.data.redis.host to
+      # `localhost`, which inside this container is the container itself (nothing
+      # on :6379 → Connection refused → reactive Redis health DOWN → readiness
+      # DOWN → 503 on /actuator/health AND the search API). Point at the shared
+      # Redis service like cart-service does.
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      # Kafka
+      - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      # Security
+      - KEYCLOAK_ISSUER_URI=${KEYCLOAK_ISSUER:-http://keycloak:8180/realms/ecommerce}
+      # Decouple key fetch from issuer validation: fetch JWKS via the INTERNAL
+      # Docker hostname (no OIDC discovery → no "Issuer did not match" crash when
+      # Keycloak is pinned to advertise the PUBLIC localhost:8180 issuer). The
+      # iss claim is validated against app.security.oauth2.accepted-issuer
+      # (defaults to the public http://localhost:8180/realms/ecommerce the
+      # frontend-issued tokens carry). Mirrors the api-gateway setup.
+      - APP_SECURITY_OAUTH2_JWK_SET_URI=http://keycloak:8180/realms/ecommerce/protocol/openid-connect/certs
+      # Observability
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+      - OTEL_SAMPLING_PROBABILITY=${OTEL_SAMPLING_PROBABILITY:-1.0}
+      - MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false
+    ports:
+      - "8088:8088"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/actuator/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+        reservations:
+          memory: 256M
+
+  # ============================================
+  # Recommendation ML Service (Python / FastAPI)
+  # Two-stage: SASRec (RecTools) + LightGBM LambdaRank
+  # ============================================
+  recommendation-ml:
+    build:
+      context: ../services/recommendation-ml
+      dockerfile: Dockerfile
+    image: ecommerce/recommendation-ml:latest
+    container_name: ecommerce-recommendation-ml
+    restart: unless-stopped
+    environment:
+      # Database
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=recommendation_db
+      - DB_USERNAME=${POSTGRES_USER:-postgres}
+      - DB_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      # Redis
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      # Kafka (use container-internal broker address)
+      - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      - KAFKA_GROUP_ID=recommendation-service
+      # Gateway shared secret
+      - GATEWAY_SECRET=${GATEWAY_SECRET:-change-me-in-production}
+    ports:
+      - "8092:8092"
+    volumes:
+      # Persist SASRec + LightGBM checkpoints across restarts
+      - ../services/recommendation-ml/models:/app/models
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8092/health').read()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+
+networks:
+  ecommerce-network:
+    external: true

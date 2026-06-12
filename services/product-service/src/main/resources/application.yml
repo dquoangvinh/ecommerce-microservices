@@ -1,0 +1,185 @@
+spring:
+  application:
+    name: product-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  # REMOVED: Config Server - Using environment variables instead
+  # config:
+  #   import: optional:configserver:${CONFIG_SERVER_URI:http://localhost:8888}
+
+  # Database Configuration (uses POSTGRES_* env vars from Docker Compose)
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/productdb
+    username: ${POSTGRES_USER:postgres}
+    password: ${POSTGRES_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # JPA Configuration
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          batch_size: 25
+        order_inserts: true
+        order_updates: true
+
+  # Flyway Configuration
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+
+  # Kafka Configuration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        spring.json.type.mapping: >
+          ProductCreatedEvent:com.ecommerce.product.event.ProductCreatedEvent,
+          ProductUpdatedEvent:com.ecommerce.product.event.ProductUpdatedEvent,
+          ProductDeletedEvent:com.ecommerce.product.event.ProductDeletedEvent
+    consumer:
+      group-id: product-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+  # Redis Configuration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+
+  # Cache Configuration (uses Redis)
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600000
+      cache-null-values: false
+
+  # Security
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/ecommerce}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/ecommerce/protocol/openid-connect/certs}
+
+# E-Commerce Application Properties
+app:
+  # S3 Configuration (file uploads via presigned URLs)
+  s3:
+    endpoint: ${AWS_S3_ENDPOINT:http://s3.localhost.localstack.cloud:4566}
+    region: ${AWS_REGION:ap-southeast-1}
+    bucket: ${S3_BUCKET:ecommerce-public}
+    access-key: ${AWS_ACCESS_KEY_ID:test}
+    secret-key: ${AWS_SECRET_ACCESS_KEY:test}
+    presign-ttl-minutes: 15
+
+  # Security Configuration
+  security:
+    oauth2:
+      enabled: true
+      issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/ecommerce}
+      client-id: api-gateway
+      principal-claim-name: preferred_username
+      realm: ecommerce
+    cors:
+      allowed-origins:
+        - http://localhost:3000
+        - http://localhost:8080
+      allow-credentials: true
+    public-endpoints:
+      - /actuator/health/**
+      - /api/internal/**
+    # Public read-only endpoints (GET only) - no authentication required
+    # Products and categories are public data that anyone can browse
+    public-read-endpoints:
+      - /api/v1/products/**
+      - /api/v1/categories/**
+      - /api/v1/brands/**
+      - /api/v1/flash-sales/**
+      - /api/v1/reviews/**
+
+# Server Configuration
+server:
+  port: ${SERVER_PORT:8082}
+  shutdown: graceful
+  max-http-request-header-size: 32KB
+
+# Actuator & Observability
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5, 0.75, 0.95, 0.99
+  # Tracing (OpenTelemetry) - Spring Boot 4.x namespace
+  tracing:
+    export:
+      enabled: true
+    sampling:
+      probability: ${OTEL_SAMPLING_PROBABILITY:1.0}
+    propagation:
+      type: w3c
+  opentelemetry:
+    resource-attributes:
+      "service.version": "1.0.0-SNAPSHOT"
+      "deployment.environment.name": "${spring.profiles.active:local}"
+      "service.namespace": "ecommerce"
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+# Logging Configuration
+logging:
+  file:
+    name: logs/${spring.application.name}.log
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      total-size-cap: 500MB
+      max-history: 7
+      clean-history-on-start: true
+  level:
+    root: INFO
+    com.ecommerce.product: DEBUG
+    org.springframework.security: INFO
+    io.opentelemetry: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{traceId:-},%X{spanId:-}] %-5level %logger{36} - %msg%n"
+

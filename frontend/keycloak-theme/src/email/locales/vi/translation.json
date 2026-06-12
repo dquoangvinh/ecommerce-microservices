@@ -1,0 +1,104 @@
+{
+    "email-test": {
+        "subject": "Email kiểm tra",
+        "greeting": "Xin chào",
+        "passwordUpdate": "Bạn đã cập nhật mật khẩu cho tài khoản vào ngày {{date}}. Nếu đây là bạn, không cần thực hiện thêm hành động nào.",
+        "passwordReset": "Tuy nhiên nếu bạn KHÔNG thực hiện thay đổi mật khẩu này, vui lòng đặt lại mật khẩu tài khoản ngay lập tức.",
+        "passwordAdvice": "Hãy nhớ sử dụng mật khẩu mạnh và duy nhất cho tài khoản của bạn.",
+        "loginButton": "Đăng nhập",
+        "contactSupport": "Có câu hỏi? Vui lòng liên hệ hỗ trợ {{realmName}}",
+        "thanks": "Cảm ơn,",
+        "supportTeam": "Đội hỗ trợ {{realmName}}"
+    },
+    "email-update-confirmation": {
+        "subject": "Xác nhận email mới",
+        "linkExpiration": " Liên kết này sẽ hết hạn trong {{expiration}}.",
+        "updateEmailAddress": "Để cập nhật tài khoản {{realmName}} với địa chỉ email {{newEmail}}",
+        "clickLinkBelow": "nhấn vào liên kết bên dưới",
+        "updateEmail": "Cập nhật Email",
+        "ignoreMessage": "Nếu bạn không muốn thực hiện thay đổi này, hãy bỏ qua tin nhắn này."
+    },
+    "email-verification": {
+        "subject": "Xác nhận email",
+        "message": "Một tài khoản {{firstName}} đã được tạo với địa chỉ email này. Nếu đây là bạn, nhấn vào liên kết bên dưới để xác nhận email.",
+        "verifyButton": "Xác nhận email",
+        "linkExpiration": "Liên kết này sẽ hết hạn trong {{expiration}}.",
+        "ignoreMessage": "Nếu bạn không tạo tài khoản này, hãy bỏ qua tin nhắn này."
+    },
+    "event-login_error": {
+        "subject": "Lỗi đăng nhập",
+        "message": "Một lần đăng nhập thất bại đã được phát hiện cho tài khoản của bạn vào ngày {{date}} từ {{ipAddress}}.",
+        "contactAdmin": "Nếu không phải bạn, vui lòng liên hệ quản trị viên."
+    },
+    "event-remove_credential": {
+        "subject": "Xóa thông tin xác thực",
+        "message": "Thông tin xác thực {{credentialType}} đã bị xóa khỏi tài khoản vào ngày {{date}} từ {{ipAddress}}.",
+        "contactAdmin": "Nếu không phải bạn, vui lòng liên hệ quản trị viên."
+    },
+    "event-remove_totp": {
+        "subject": "Xóa OTP",
+        "message": "OTP đã bị xóa khỏi tài khoản vào ngày {{date}} từ {{ipAddress}}.",
+        "contactAdmin": "Nếu không phải bạn, vui lòng liên hệ quản trị viên."
+    },
+    "event-update_credential": {
+        "subject": "Cập nhật thông tin xác thực",
+        "message": "Thông tin xác thực {{credentialType}} đã được thay đổi vào ngày {{date}} từ {{ipAddress}}.",
+        "contactAdmin": "Nếu không phải bạn, vui lòng liên hệ quản trị viên."
+    },
+    "event-update_password": {
+        "subject": "Cập nhật mật khẩu",
+        "message": "Mật khẩu của bạn đã được thay đổi vào ngày {{date}} từ {{ipAddress}}.",
+        "contactAdmin": "Nếu không phải bạn, vui lòng liên hệ quản trị viên."
+    },
+    "event-update_totp": {
+        "subject": "Cập nhật OTP",
+        "message": "OTP đã được cập nhật cho tài khoản vào ngày {{date}} từ {{ipAddress}}.",
+        "contactAdmin": "Nếu không phải bạn, vui lòng liên hệ quản trị viên."
+    },
+    "event-user_disabled_by_permanent_lockout": {
+        "subject": "Tài khoản bị khóa vĩnh viễn",
+        "message": "Tài khoản của bạn đã bị vô hiệu hóa vĩnh viễn do nhiều lần đăng nhập thất bại vào ngày {{date}}.",
+        "contactAdmin": "Vui lòng liên hệ quản trị viên."
+    },
+    "event-user_disabled_by_temporary_lockout": {
+        "subject": "Tài khoản bị khóa tạm thời",
+        "message": "Tài khoản của bạn đã bị vô hiệu hóa tạm thời do nhiều lần đăng nhập thất bại vào ngày {{date}}.",
+        "contactAdmin": "Vui lòng liên hệ quản trị viên."
+    },
+    "executeActions": {
+        "subject": "Cập nhật tài khoản",
+        "message": "Quản trị viên yêu cầu bạn cập nhật tài khoản {{realmName}} bằng cách thực hiện (các) hành động sau:",
+        "clickLink": "Nhấn vào liên kết bên dưới để bắt đầu.",
+        "linkExpiration": "Liên kết này sẽ hết hạn trong {{expiration}}.",
+        "ignoreMessage": "Nếu bạn không biết về yêu cầu này, hãy bỏ qua tin nhắn này.",
+        "updateAccountButton": "Cập nhật tài khoản"
+    },
+    "identity-provider-link": {
+        "subject": "Liên kết {0} với tài khoản của bạn",
+        "message": "Ai đó muốn liên kết tài khoản {{identityProviderDisplayName}} với tài khoản {{realmName}} của người dùng {{username}}.",
+        "clickLink": "Nếu đây là bạn, nhấn vào liên kết bên dưới để liên kết tài khoản",
+        "linkExpiration": "Liên kết này sẽ hết hạn trong {{expiration}}.",
+        "ignoreMessage": "Nếu bạn không muốn thực hiện, hãy bỏ qua tin nhắn này.",
+        "linkAccountsButton": "Liên kết tài khoản",
+        "loginInfo": "Nếu liên kết tài khoản, bạn sẽ có thể đăng nhập vào {{identityProviderDisplayName}} thông qua {{realmName}}."
+    },
+    "org-invite": {
+        "subject": "Lời mời tham gia tổ chức {0}",
+        "greeting": "Xin chào, {{firstName}} {{lastName}}.",
+        "message": "Bạn đã được mời tham gia tổ chức {{organizationName}}. Nhấn vào liên kết bên dưới để tham gia.",
+        "linkExpiration": "Liên kết này sẽ hết hạn trong {{expiration}}.",
+        "ignoreMessage": "Nếu bạn không muốn tham gia, hãy bỏ qua tin nhắn này.",
+        "joinButton": "Tham gia tổ chức"
+    },
+    "password-reset": {
+        "subject": "Đặt lại mật khẩu",
+        "message": "Ai đó vừa yêu cầu thay đổi thông tin đăng nhập tài khoản {{realmName}}. Nếu đây là bạn, nhấn vào liên kết bên dưới để đặt lại.",
+        "linkExpiration": "Liên kết này sẽ hết hạn trong {{expiration}}.",
+        "ignoreMessage": "Nếu bạn không muốn đặt lại, hãy bỏ qua tin nhắn này.",
+        "resetButton": "Đặt lại mật khẩu"
+    },
+    "footer": {
+        "allRightsReserved": "© {{currentYear}} {{realmName}}, Bảo lưu mọi quyền",
+        "address": "{{realmName}}, 123 Example St., City, Country"
+    }
+}

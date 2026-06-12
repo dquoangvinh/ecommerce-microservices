@@ -1,0 +1,39 @@
+# Python virtual environment (5.4GB — massive slow-down)
+venv/
+.venv/
+env/
+.env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Docs
+*.md
+docs/
+
+# Test files
+tests/
+test_*.py
+*_test.py
+
+# Local config
+.env
+.env.local

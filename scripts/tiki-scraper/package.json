@@ -1,0 +1,26 @@
+{
+  "name": "tiki-scraper",
+  "version": "1.0.0",
+  "description": "Scraper for Tiki.vn e-commerce data using Playwright",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "scrape:phones": "tsx src/index.ts --category=phones",
+    "scrape:fashion": "tsx src/index.ts --category=fashion",
+    "scrape:books": "tsx src/index.ts --category=books",
+    "scrape:all": "tsx src/index.ts --category=all"
+  },
+  "dependencies": {
+    "playwright": "^1.57.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "tsx": "^4.19.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

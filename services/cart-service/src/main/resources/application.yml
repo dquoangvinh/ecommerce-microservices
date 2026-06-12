@@ -1,0 +1,127 @@
+spring:
+  application:
+    name: cart-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: cart-service
+      auto-offset-reset: earliest
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      # Lettuce connection pooling - recommended for production
+      # @see https://docs.spring.io/spring-data/redis/reference/redis/drivers.html
+      lettuce:
+        pool:
+          enabled: true
+          max-active: ${REDIS_POOL_MAX_ACTIVE:8}    # Max connections
+          max-idle: ${REDIS_POOL_MAX_IDLE:8}        # Max idle connections
+          min-idle: ${REDIS_POOL_MIN_IDLE:2}        # Min idle connections (keep warm)
+          max-wait: ${REDIS_POOL_MAX_WAIT:2000ms}   # Max wait for connection
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/ecommerce}
+
+# E-Commerce Properties
+app:
+  # Disable JPA auditing for this service (uses Redis only, no JPA)
+  jpa:
+    auditing:
+      enabled: false
+  # Service URLs for inter-service communication
+  services:
+    product-service:
+      url: ${PRODUCT_SERVICE_URL:http://localhost:8082}
+  security:
+    oauth2:
+      enabled: true
+      issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/ecommerce}
+      client-id: api-gateway
+      principal-claim-name: preferred_username
+      realm: ecommerce
+    cors:
+      allowed-origins:
+        - http://localhost:3000
+        - http://localhost:8080
+      allow-credentials: true
+    public-endpoints:
+      - /actuator/health/**
+
+server:
+  port: ${SERVER_PORT:8086}
+  shutdown: graceful
+  max-http-request-header-size: 32KB
+
+# Actuator & Observability
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5, 0.75, 0.95, 0.99
+  # Tracing (OpenTelemetry) - Spring Boot 4.x namespace
+  tracing:
+    export:
+      enabled: true
+    sampling:
+      probability: ${OTEL_SAMPLING_PROBABILITY:1.0}
+    propagation:
+      type: w3c
+  opentelemetry:
+    resource-attributes:
+      "service.version": "1.0.0-SNAPSHOT"
+      "deployment.environment.name": "${spring.profiles.active:local}"
+      "service.namespace": "ecommerce"
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+# Logging Configuration
+logging:
+  file:
+    name: logs/${spring.application.name}.log
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      total-size-cap: 500MB
+      max-history: 7
+      clean-history-on-start: true
+  level:
+    root: INFO
+    com.ecommerce.cart: DEBUG
+    org.springframework.security: INFO
+    io.opentelemetry: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{traceId:-},%X{spanId:-}] %-5level %logger{36} - %msg%n"
+

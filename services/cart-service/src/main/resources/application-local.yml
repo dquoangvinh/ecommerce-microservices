@@ -1,0 +1,36 @@
+# Local Development Profile
+# This file contains local-specific overrides only.
+
+# Redis Configuration for Local Development
+# Uses environment variable with IPv6 default to avoid Windows Redis conflict
+# Set REDIS_HOST=localhost if only Docker Redis is running
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:::1}  # Default to IPv6 localhost (Docker Redis)
+      port: ${REDIS_PORT:6379}
+
+# OAuth2/Keycloak enabled — each service validates JWT independently (Zero Trust / Defense in Depth)
+# Keycloak runs in Docker on port 8180
+# CORS disabled — API Gateway handles CORS to avoid duplicate headers
+app:
+  security:
+    oauth2:
+      enabled: true
+    cors:
+      enabled: false
+
+# Enable debug logging for security filters
+logging:
+  level:
+    com.ecommerce.security: DEBUG
+
+# Disable OTLP metrics for local dev (tracing enabled for Jaeger demo)
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  tracing:
+    export:
+      enabled: true

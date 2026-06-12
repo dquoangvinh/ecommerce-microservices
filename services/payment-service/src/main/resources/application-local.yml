@@ -1,0 +1,57 @@
+# ===========================================
+# Local Development Profile
+# Only contains overrides from application.yml
+# ===========================================
+
+# OAuth2/Keycloak enabled — each service validates JWT independently (Zero Trust / Defense in Depth)
+# Keycloak runs in Docker on port 8180
+# CORS disabled — API Gateway handles CORS to avoid duplicate headers
+app:
+  security:
+    oauth2:
+      enabled: true
+    cors:
+      enabled: false
+
+spring:
+  # Override datasource for single postgres instance with multiple DBs
+  datasource:
+    url: jdbc:postgresql://localhost:5432/paymentdb
+    username: postgres
+    password: postgres
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  kafka:
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+# Disable OTLP metrics for local dev (tracing enabled for Jaeger demo)
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  tracing:
+    export:
+      enabled: true
+
+# SePay sandbox API key for webhook verification
+# ngrok URL for payment webhooks — run: ngrok http 8084
+# Then update the URL below with your ngrok URL
+payment:
+  momo:
+    ipn-url: ${MOMO_IPN_URL:https://scrawniest-glynis-unafraid.ngrok-free.dev/api/v1/webhooks/momo}
+  vnpay:
+    ipn-url: ${VNPAY_IPN_URL:https://scrawniest-glynis-unafraid.ngrok-free.dev/api/v1/webhooks/vnpay/ipn}
+  bank-transfer:
+    sepay-api-key: ${SEPAY_API_KEY:}
+    sepay-webhook-url: ${SEPAY_WEBHOOK_URL:https://scrawniest-glynis-unafraid.ngrok-free.dev/api/v1/webhooks/bank-transfer}
+
+# Debug logging for local development
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE

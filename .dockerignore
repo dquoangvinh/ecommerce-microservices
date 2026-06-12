@@ -1,0 +1,85 @@
+# ============================================
+# Docker Ignore - E-Commerce Microservices
+# ============================================
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# IDE
+.idea
+.vscode
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings
+
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+
+# Gradle (if used)
+.gradle
+build/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env.local
+.env.*.local
+*.env
+
+# Documentation
+docs/
+*.md
+!README.md
+LICENSE
+
+# Test files
+**/src/test/
+**/test/
+
+# Frontend (built separately)
+frontend/
+
+# Docker
+docker/
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Kubernetes
+k8s/
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+Jenkinsfile
+
+# Local development
+local/
+tmp/
+temp/
+
+# Coverage reports
+coverage/
+.nyc_output/
+
+# Misc
+*.swp
+*.swo
+*~

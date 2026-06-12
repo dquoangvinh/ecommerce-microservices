@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
+    <title>&#272;&#417;n h&#224;ng &#273;&#227; b&#7883; h&#7911;y</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f4f4f5; -webkit-font-smoothing: antialiased;">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f4f4f5;">
+        <tr>
+            <td style="padding: 48px 24px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="560" style="margin: 0 auto; background-color: #ffffff; border-radius: 12px; border: 1px solid #e4e4e7; overflow: hidden;">
+                    <!-- Header -->
+                    <tr>
+                        <td style="padding: 32px 40px; background-color: #09090b;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                <tr>
+                                    <td>
+                                        <span style="color: #fafafa; font-size: 18px; font-weight: 700; letter-spacing: -0.025em;">TechHub</span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <span style="color: #a1a1aa; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em;">&#272;&#417;n h&#224;ng</span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Icon + Title -->
+                    <tr>
+                        <td style="padding: 40px 40px 0;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-bottom: 24px;">
+                                <tr>
+                                    <td style="width: 48px; height: 48px; background-color: #fee2e2; border-radius: 10px; text-align: center; vertical-align: middle; font-size: 24px;">
+                                        &#10060;
+                                    </td>
+                                </tr>
+                            </table>
+                            <h1 style="margin: 0 0 8px; color: #09090b; font-size: 22px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.4;">
+                                &#272;&#417;n h&#224;ng &#273;&#227; b&#7883; h&#7911;y
+                            </h1>
+                            <p style="margin: 0; color: #71717a; font-size: 15px; line-height: 1.6;">
+                                Ch&#250;ng t&#244;i r&#7845;t ti&#7871;c v&#7873; s&#7921; b&#7845;t ti&#7879;n n&#224;y.
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Greeting -->
+                    <tr>
+                        <td style="padding: 24px 40px 0;">
+                            <p style="margin: 0; color: #3f3f46; font-size: 15px; line-height: 1.7;">
+                                Xin ch&#224;o <strong th:text="${displayName}" style="color: #09090b;">Customer</strong>,
+                                &#273;&#417;n h&#224;ng c&#7911;a b&#7841;n &#273;&#227; b&#7883; h&#7911;y do kh&#244;ng th&#7875; ho&#224;n t&#7845;t qu&#225; tr&#236;nh x&#7917; l&#253;.
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Order Info Card -->
+                    <tr>
+                        <td style="padding: 20px 40px 0;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-radius: 8px; border: 1px solid #e4e4e7; background-color: #fafafa;">
+                                <tr>
+                                    <td style="padding: 16px;">
+                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                            <tr>
+                                                <td style="padding-bottom: 8px;">
+                                                    <span style="color: #71717a; font-size: 13px;">M&#227; &#273;&#417;n h&#224;ng</span>
+                                                </td>
+                                                <td style="padding-bottom: 8px; text-align: right;">
+                                                    <strong th:text="${orderNumber}" style="color: #09090b; font-size: 13px;">ORD-000</strong>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <span style="color: #71717a; font-size: 13px;">L&#253; do h&#7911;y</span>
+                                                </td>
+                                                <td style="text-align: right;">
+                                                    <strong th:text="${reason}" style="color: #dc2626; font-size: 13px;">Unknown</strong>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- CTA Button -->
+                    <tr>
+                        <td style="padding: 28px 40px;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                <tr>
+                                    <td style="border-radius: 8px; background-color: #18181b; text-align: center;">
+                                        <a th:href="${orderLink}"
+                                           style="display: inline-block; width: 100%; padding: 14px 0; color: #fafafa; text-decoration: none; font-size: 14px; font-weight: 500; letter-spacing: -0.01em; box-sizing: border-box;">
+                                            Xem chi ti&#7871;t &#273;&#417;n h&#224;ng
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Info note -->
+                    <tr>
+                        <td style="padding: 0 40px;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-radius: 8px; border: 1px solid #e4e4e7; background-color: #fafafa;">
+                                <tr>
+                                    <td style="padding: 16px;">
+                                        <p style="margin: 0; color: #71717a; font-size: 13px; line-height: 1.6;">
+                                            <strong style="color: #3f3f46;">L&#432;u &#253;:</strong> N&#7871;u b&#7841;n &#273;&#227; thanh to&#225;n, s&#7889; ti&#7873;n s&#7869; &#273;&#432;&#7907;c ho&#224;n tr&#7843; trong v&#242;ng 5-7 ng&#224;y l&#224;m vi&#7879;c. N&#7871;u c&#243; th&#7855;c m&#7855;c, vui l&#242;ng li&#234;n h&#7879; &#273;&#7897;i ng&#361; h&#7895; tr&#7907;.
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Spacer -->
+                    <tr><td style="padding: 32px 0 0;"></td></tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="padding: 20px 40px 32px; border-top: 1px solid #e4e4e7;">
+                            <p style="margin: 0 0 4px; color: #a1a1aa; font-size: 12px; text-align: center; line-height: 1.5;">
+                                Email n&#224;y &#273;&#432;&#7907;c g&#7917;i t&#7921; &#273;&#7897;ng t&#7915; TechHub.
+                            </p>
+                            <p style="margin: 0 0 4px; color: #a1a1aa; font-size: 12px; text-align: center; line-height: 1.5;">
+                                C&#7847;n h&#7895; tr&#7907;? Li&#234;n h&#7879; <a href="mailto:support@techhub.com" style="color: #71717a; text-decoration: underline;">support@techhub.com</a>
+                            </p>
+                            <p style="margin: 0; color: #a1a1aa; font-size: 12px; text-align: center; line-height: 1.5;">
+                                &copy; 2026 TechHub. All rights reserved.
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

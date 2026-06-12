@@ -1,0 +1,306 @@
+# Prometheus Alerting Rules for E-Commerce Microservices
+# Reference: https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+
+groups:
+  # ==============================================
+  # Service Availability Alerts
+  # ==============================================
+  - name: service_availability
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service {{ $labels.job }} is down"
+          description: "{{ $labels.job }} has been down for more than 1 minute."
+          runbook_url: "https://docs.example.com/runbooks/service-down"
+
+      - alert: ServiceHighRestartRate
+        expr: changes(process_start_time_seconds[15m]) > 2
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Service {{ $labels.application }} is restarting frequently"
+          description: "{{ $labels.application }} has restarted {{ $value }} times in the last 15 minutes."
+
+  # ==============================================
+  # HTTP Request Alerts
+  # ==============================================
+  - name: http_requests
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) by (application)
+          /
+          sum(rate(http_server_requests_seconds_count[5m])) by (application)
+          > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate on {{ $labels.application }}"
+          description: "{{ $labels.application }} has an error rate of {{ $value | humanizePercentage }} (>5%) for the last 5 minutes."
+
+      - alert: High4xxRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"4.."}[5m])) by (application)
+          /
+          sum(rate(http_server_requests_seconds_count[5m])) by (application)
+          > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High 4xx rate on {{ $labels.application }}"
+          description: "{{ $labels.application }} has a 4xx rate of {{ $value | humanizePercentage }} (>10%) for the last 5 minutes."
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_server_requests_seconds_bucket[5m])) by (application, le)
+          ) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High P95 latency on {{ $labels.application }}"
+          description: "{{ $labels.application }} P95 latency is {{ $value | humanizeDuration }} (>500ms) for the last 5 minutes."
+
+      - alert: HighLatencyP99
+        expr: |
+          histogram_quantile(0.99,
+            sum(rate(http_server_requests_seconds_bucket[5m])) by (application, le)
+          ) > 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical P99 latency on {{ $labels.application }}"
+          description: "{{ $labels.application }} P99 latency is {{ $value | humanizeDuration }} (>1s) for the last 5 minutes."
+
+      - alert: NoRequestsReceived
+        expr: |
+          sum(rate(http_server_requests_seconds_count[5m])) by (application) == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No requests to {{ $labels.application }}"
+          description: "{{ $labels.application }} has not received any requests in the last 10 minutes."
+
+  # ==============================================
+  # JVM Memory Alerts
+  # ==============================================
+  - name: jvm_memory
+    rules:
+      - alert: HighHeapUsage
+        expr: |
+          sum(jvm_memory_used_bytes{area="heap"}) by (application)
+          /
+          sum(jvm_memory_max_bytes{area="heap"}) by (application)
+          > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High heap usage on {{ $labels.application }}"
+          description: "{{ $labels.application }} heap usage is {{ $value | humanizePercentage }} (>85%)."
+
+      - alert: CriticalHeapUsage
+        expr: |
+          sum(jvm_memory_used_bytes{area="heap"}) by (application)
+          /
+          sum(jvm_memory_max_bytes{area="heap"}) by (application)
+          > 0.95
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical heap usage on {{ $labels.application }}"
+          description: "{{ $labels.application }} heap usage is {{ $value | humanizePercentage }} (>95%). OOM may occur soon."
+
+      - alert: HighGCTime
+        expr: |
+          rate(jvm_gc_pause_seconds_sum[5m])
+          /
+          rate(jvm_gc_pause_seconds_count[5m])
+          > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High GC pause time on {{ $labels.application }}"
+          description: "{{ $labels.application }} average GC pause time is {{ $value | humanizeDuration }} (>500ms)."
+
+      - alert: HighGCFrequency
+        expr: rate(jvm_gc_pause_seconds_count[5m]) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High GC frequency on {{ $labels.application }}"
+          description: "{{ $labels.application }} is experiencing {{ $value }} GC pauses per second."
+
+  # ==============================================
+  # JVM Thread Alerts
+  # ==============================================
+  - name: jvm_threads
+    rules:
+      - alert: HighThreadCount
+        expr: jvm_threads_live_threads > 500
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High thread count on {{ $labels.application }}"
+          description: "{{ $labels.application }} has {{ $value }} live threads (>500)."
+
+      - alert: ThreadPoolExhausted
+        expr: |
+          jvm_threads_states_threads{state="blocked"}
+          /
+          jvm_threads_live_threads
+          > 0.2
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Thread pool exhaustion on {{ $labels.application }}"
+          description: "{{ $labels.application }} has {{ $value | humanizePercentage }} of threads in blocked state."
+
+  # ==============================================
+  # CPU Alerts
+  # ==============================================
+  - name: cpu
+    rules:
+      - alert: HighCPUUsage
+        expr: system_cpu_usage > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.application }}"
+          description: "{{ $labels.application }} CPU usage is {{ $value | humanizePercentage }} (>80%)."
+
+      - alert: CriticalCPUUsage
+        expr: system_cpu_usage > 0.95
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical CPU usage on {{ $labels.application }}"
+          description: "{{ $labels.application }} CPU usage is {{ $value | humanizePercentage }} (>95%)."
+
+  # ==============================================
+  # Database Connection Alerts
+  # ==============================================
+  - name: database
+    rules:
+      - alert: DatabaseConnectionPoolExhausted
+        expr: |
+          hikaricp_connections_active
+          /
+          hikaricp_connections_max
+          > 0.9
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Database connection pool exhausted on {{ $labels.application }}"
+          description: "{{ $labels.application }} is using {{ $value | humanizePercentage }} of database connections."
+
+      - alert: DatabaseConnectionTimeout
+        expr: rate(hikaricp_connections_timeout_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Database connection timeouts on {{ $labels.application }}"
+          description: "{{ $labels.application }} is experiencing {{ $value }} connection timeouts per second."
+
+      - alert: SlowDatabaseQueries
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(jdbc_connections_seconds_bucket[5m])) by (application, le)
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow database queries on {{ $labels.application }}"
+          description: "{{ $labels.application }} P95 database query time is {{ $value | humanizeDuration }}."
+
+  # ==============================================
+  # Circuit Breaker Alerts
+  # ==============================================
+  - name: circuit_breaker
+    rules:
+      - alert: CircuitBreakerOpen
+        expr: resilience4j_circuitbreaker_state{state="open"} == 1
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Circuit breaker open on {{ $labels.application }}"
+          description: "Circuit breaker {{ $labels.name }} is OPEN on {{ $labels.application }}."
+
+      - alert: CircuitBreakerHalfOpen
+        expr: resilience4j_circuitbreaker_state{state="half_open"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Circuit breaker half-open on {{ $labels.application }}"
+          description: "Circuit breaker {{ $labels.name }} has been HALF_OPEN for 5+ minutes on {{ $labels.application }}."
+
+  # ==============================================
+  # Kafka Alerts
+  # ==============================================
+  - name: kafka
+    rules:
+      - alert: KafkaConsumerLag
+        expr: kafka_consumer_lag > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Kafka consumer lag on {{ $labels.application }}"
+          description: "{{ $labels.application }} consumer group {{ $labels.group }} has a lag of {{ $value }} messages."
+
+      - alert: KafkaProducerFailures
+        expr: rate(kafka_producer_record_error_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Kafka producer failures on {{ $labels.application }}"
+          description: "{{ $labels.application }} is experiencing {{ $value }} Kafka producer errors per second."
+
+  # ==============================================
+  # Redis Alerts
+  # ==============================================
+  - name: redis
+    rules:
+      - alert: RedisConnectionFailure
+        expr: rate(lettuce_command_completion_total{outcome="failure"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis connection failures on {{ $labels.application }}"
+          description: "{{ $labels.application }} is experiencing Redis command failures."
+
+      - alert: HighRedisLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(lettuce_command_firstresponse_seconds_bucket[5m])) by (application, le)
+          ) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Redis latency on {{ $labels.application }}"
+          description: "{{ $labels.application }} P95 Redis latency is {{ $value | humanizeDuration }}."

@@ -1,0 +1,182 @@
+spring:
+  application:
+    name: payment-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:paymentdb}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+    consumer:
+      group-id: payment-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/ecommerce}
+
+# E-Commerce Security Properties
+app:
+  security:
+    oauth2:
+      enabled: true
+      issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/ecommerce}
+      client-id: api-gateway
+      principal-claim-name: preferred_username
+      realm: ecommerce
+    cors:
+      allowed-origins:
+        - http://localhost:3000
+        - http://localhost:8080
+      allow-credentials: true
+    public-endpoints:
+      - /actuator/health/**
+      - /api/v1/webhooks/**
+      - /api/v1/payments/methods
+
+server:
+  port: ${SERVER_PORT:8084}
+  shutdown: graceful
+  max-http-request-header-size: 32KB
+
+# Actuator & Observability
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5, 0.75, 0.95, 0.99
+  # Tracing (OpenTelemetry) - Spring Boot 4.x namespace
+  tracing:
+    export:
+      enabled: true
+    sampling:
+      probability: ${OTEL_SAMPLING_PROBABILITY:1.0}
+    propagation:
+      type: w3c
+  opentelemetry:
+    resource-attributes:
+      "service.version": "1.0.0-SNAPSHOT"
+      "deployment.environment.name": "${spring.profiles.active:local}"
+      "service.namespace": "ecommerce"
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+# Payment Provider Configuration
+payment:
+  vnpay:
+    tmn-code: ${VNPAY_TMN_CODE:0O27B3QC}
+    hash-secret: ${VNPAY_HASH_SECRET:H8VM0Z7WLSNY31MQPGE3F8D7AP65BZFX}
+    pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+    query-url: ${VNPAY_QUERY_URL:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}
+    refund-url: ${VNPAY_REFUND_URL:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}
+    return-url: ${VNPAY_RETURN_URL:http://localhost:3000/payment/vnpay/callback}
+    ipn-url: ${VNPAY_IPN_URL:http://localhost:8084/api/v1/webhooks/vnpay/ipn}
+    version: "2.1.0"
+    command: "pay"
+    curr-code: "VND"
+    locale: "vn"
+    expire-minutes: 15
+
+  momo:
+    partner-code: ${MOMO_PARTNER_CODE:MOMO}
+    access-key: ${MOMO_ACCESS_KEY:F8BBA842ECF85}
+    secret-key: ${MOMO_SECRET_KEY:K951B6PE1waDMi640xX08PD3vg6EkVlz}
+    base-url: ${MOMO_BASE_URL:https://test-payment.momo.vn/v2/gateway/api}
+    return-url: ${MOMO_RETURN_URL:http://localhost:3000/payment/momo/callback}
+    ipn-url: ${MOMO_IPN_URL:http://localhost:8084/api/v1/webhooks/momo}
+    expire-minutes: 15
+    timeout-seconds: 30
+
+  bank-transfer:
+    bank-code: ${BANK_CODE:970415}
+    account-number: ${BANK_ACCOUNT_NUMBER:1234567890}
+    account-name: ${BANK_ACCOUNT_NAME:CONG TY TECHHUB}
+    viet-qr-api-url: https://api.vietqr.io/v2/generate
+    template: compact2
+    expire-minutes: 30
+    auto-verify: false
+    sepay-api-key: ${SEPAY_API_KEY:}
+    supported-banks:
+      - code: "970415"
+        name: "Ngân hàng TMCP Công Thương Việt Nam"
+        short-name: "VietinBank"
+      - code: "970436"
+        name: "Ngân hàng TMCP Ngoại thương Việt Nam"
+        short-name: "Vietcombank"
+      - code: "970418"
+        name: "Ngân hàng TMCP Đầu tư và Phát triển Việt Nam"
+        short-name: "BIDV"
+      - code: "970407"
+        name: "Ngân hàng TMCP Kỹ thương Việt Nam"
+        short-name: "Techcombank"
+      - code: "970422"
+        name: "Ngân hàng TMCP Quân đội"
+        short-name: "MB Bank"
+      - code: "970423"
+        name: "Ngân hàng TMCP Tiên Phong"
+        short-name: "TPBank"
+      - code: "970432"
+        name: "Ngân hàng TMCP Việt Nam Thịnh Vượng"
+        short-name: "VPBank"
+
+  cod:
+    enabled: true
+    max-amount: 10000000
+    min-amount: 0
+    fee-percentage: 0
+    fixed-fee: 0
+    allow-first-time-customer: true
+    auto-cancel-days: 7
+
+# Logging Configuration
+logging:
+  file:
+    name: logs/${spring.application.name}.log
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      total-size-cap: 500MB
+      max-history: 7
+      clean-history-on-start: true
+  level:
+    root: INFO
+    com.ecommerce.payment: DEBUG
+    org.springframework.security: INFO
+    io.opentelemetry: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{traceId:-},%X{spanId:-}] %-5level %logger{36} - %msg%n"
+

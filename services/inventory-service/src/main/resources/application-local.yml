@@ -1,0 +1,43 @@
+# ===========================================
+# Local Development Profile
+# Only contains overrides from application.yml
+# ===========================================
+
+spring:
+  # Override datasource for single postgres instance with multiple DBs
+  datasource:
+    url: jdbc:postgresql://localhost:5432/inventorydb
+    username: postgres
+    password: postgres
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+# OAuth2/Keycloak enabled — each service validates JWT independently (Zero Trust / Defense in Depth)
+# Keycloak runs in Docker on port 8180
+app:
+  security:
+    oauth2:
+      enabled: true
+
+# Disable OTLP metrics for local dev (tracing enabled for Jaeger demo)
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  tracing:
+    export:
+      enabled: true
+
+# Debug logging for local development
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE

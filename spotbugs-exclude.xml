@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter
+        xmlns="https://github.com/spotbugs/filter/3.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0
+                            https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
+
+    <!-- Exclude generated code (MapStruct, Lombok) -->
+    <Match>
+        <Or>
+            <Class name="~.*MapperImpl"/>
+            <Class name="~.*\$.*Builder"/>
+            <Class name="~.*\$.*BuilderImpl"/>
+        </Or>
+    </Match>
+
+    <!-- Exclude test classes from certain checks -->
+    <Match>
+        <Class name="~.*Test"/>
+        <Or>
+            <Bug pattern="URF_UNREAD_FIELD"/>
+            <Bug pattern="SIC_INNER_SHOULD_BE_STATIC_ANON"/>
+        </Or>
+    </Match>
+
+    <!-- Exclude configuration classes from immutability checks -->
+    <Match>
+        <Or>
+            <Class name="~.*Config"/>
+            <Class name="~.*Configuration"/>
+            <Class name="~.*Properties"/>
+        </Or>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+
+    <!-- Exclude DTOs and Entities from certain checks (they need getters/setters) -->
+    <Match>
+        <Or>
+            <Class name="~.*Dto"/>
+            <Class name="~.*DTO"/>
+            <Class name="~.*Entity"/>
+            <Class name="~.*Event"/>
+            <Class name="~.*Request"/>
+            <Class name="~.*Response"/>
+        </Or>
+        <Or>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+        </Or>
+    </Match>
+
+    <!-- Ignore serialization issues in DTOs/Events -->
+    <Match>
+        <Or>
+            <Class name="~.*Dto"/>
+            <Class name="~.*DTO"/>
+            <Class name="~.*Event"/>
+        </Or>
+        <Bug pattern="SE_NO_SERIALVERSIONID"/>
+    </Match>
+
+    <!-- Ignore Spring Security related false positives -->
+    <Match>
+        <Class name="~.*Security.*"/>
+        <Bug pattern="HARD_CODE_PASSWORD"/>
+    </Match>
+
+    <!-- Ignore certain patterns in exception classes -->
+    <Match>
+        <Class name="~.*Exception"/>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/>
+    </Match>
+
+    <!-- General exclusions for common false positives -->
+    <Match>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+    </Match>
+
+</FindBugsFilter>

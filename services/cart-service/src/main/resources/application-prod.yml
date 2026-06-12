@@ -1,0 +1,57 @@
+# Production Profile
+# Strict configuration - fails fast if required environment variables are missing
+
+# Redis Configuration - REQUIRED environment variables (no defaults)
+# This ensures deployment fails if Redis is not properly configured
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:29092}
+  data:
+    redis:
+      host: ${REDIS_HOST}         # REQUIRED - e.g., redis.example.com
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD} # REQUIRED for production
+      timeout: 2000ms
+      # Production connection pool settings
+      lettuce:
+        pool:
+          enabled: true
+          max-active: ${REDIS_POOL_MAX_ACTIVE:16}   # Higher for production load
+          max-idle: ${REDIS_POOL_MAX_IDLE:8}
+          min-idle: ${REDIS_POOL_MIN_IDLE:4}        # Keep more connections warm
+          max-wait: ${REDIS_POOL_MAX_WAIT:1000ms}   # Fail faster in production
+        # Uncomment if using Redis with TLS
+        # ssl:
+        #   enabled: true
+
+# OAuth2/Security - REQUIRED for production
+app:
+  security:
+    oauth2:
+      enabled: true
+    cors:
+      enabled: true
+      allowed-origins: ${CORS_ALLOWED_ORIGINS}  # REQUIRED - comma-separated
+
+# Production logging - less verbose
+logging:
+  level:
+    root: WARN
+    com.ecommerce.cart: INFO
+    org.springframework.security: WARN
+    org.springframework.data.redis: WARN
+
+# Health check - hide details in production
+management:
+  endpoint:
+    health:
+      show-details: never
+  # Enable OTLP metrics for production observability
+  otlp:
+    metrics:
+      export:
+        enabled: true
+  tracing:
+    enabled: true
+    sampling:
+      probability: ${OTEL_SAMPLING_PROBABILITY:0.1}  # Sample 10% in production

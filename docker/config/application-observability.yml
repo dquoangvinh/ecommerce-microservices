@@ -1,0 +1,187 @@
+# ============================================
+# Observability Configuration Template
+# ============================================
+# Add this to your service's application.yml or use as a Spring profile
+# Include with: spring.config.import=optional:file:./config/application-observability.yml
+
+# ============================================
+# Management Endpoints (Actuator)
+# ============================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,loggers,env
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+    prometheus:
+      enabled: true
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+
+  # ============================================
+  # Metrics Configuration (Micrometer)
+  # ============================================
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${spring.profiles.active:default}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+        http.client.requests: true
+      percentiles:
+        http.server.requests: 0.5, 0.75, 0.95, 0.99
+        http.client.requests: 0.5, 0.75, 0.95, 0.99
+      minimum-expected-value:
+        http.server.requests: 1ms
+        http.client.requests: 1ms
+      maximum-expected-value:
+        http.server.requests: 10s
+        http.client.requests: 10s
+    enable:
+      jvm: true
+      process: true
+      system: true
+      logback: true
+      tomcat: true
+      jdbc: true
+
+  # ============================================
+  # Tracing Configuration (OpenTelemetry)
+  # ============================================
+  tracing:
+    enabled: true
+    sampling:
+      probability: ${OTEL_SAMPLING_PROBABILITY:1.0}  # 1.0 = 100% in dev, lower in prod
+    propagation:
+      type: w3c  # W3C Trace Context standard
+
+  # ============================================
+  # OpenTelemetry OTLP Export
+  # ============================================
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+    metrics:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/metrics}
+
+# ============================================
+# OpenTelemetry Configuration
+# ============================================
+otel:
+  # Resource attributes
+  resource:
+    attributes:
+      service.name: ${spring.application.name}
+      service.version: ${project.version:1.0.0}
+      deployment.environment: ${spring.profiles.active:development}
+      service.namespace: ecommerce
+
+  # Instrumentation configuration
+  instrumentation:
+    # Spring Web MVC
+    spring-webmvc:
+      enabled: true
+    # Spring WebFlux
+    spring-webflux:
+      enabled: true
+    # JDBC
+    jdbc:
+      enabled: true
+    # Kafka
+    kafka:
+      enabled: true
+    # Redis
+    lettuce:
+      enabled: true
+    # HTTP Client
+    http-url-connection:
+      enabled: true
+    # RestClient/RestTemplate
+    rest-template:
+      enabled: true
+
+# ============================================
+# Logging Configuration
+# ============================================
+logging:
+  level:
+    root: INFO
+    com.ecommerce: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: WARN
+    # OpenTelemetry logging
+    io.opentelemetry: INFO
+  pattern:
+    # Include traceId and spanId in log pattern
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{traceId:-},%X{spanId:-}] %-5level %logger{36} - %msg%n"
+
+# ============================================
+# Profile-specific Overrides
+# ============================================
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+
+# When running in Docker, use service names
+management:
+  otlp:
+    tracing:
+      endpoint: http://otel-collector:4318/v1/traces
+    metrics:
+      endpoint: http://otel-collector:4318/v1/metrics
+
+# Logstash TCP appender settings (used by logback-spring.xml)
+logstash:
+  host: logstash
+  port: 5000
+
+
+---
+spring:
+  config:
+    activate:
+      on-profile: production
+
+management:
+  tracing:
+    sampling:
+      probability: ${OTEL_SAMPLING_PROBABILITY:0.1}  # 10% default in production
+
+logging:
+  level:
+    root: WARN
+    com.ecommerce: INFO
+
+# ============================================
+# Usage Instructions
+# ============================================
+#
+# 1. Import this configuration in your service's application.yml:
+#    spring:
+#      config:
+#        import:
+#          - optional:file:./config/application-observability.yml
+#
+# 2. Or copy the relevant sections to your service's configuration
+#
+# 3. Environment Variables:
+#    - OTEL_EXPORTER_OTLP_ENDPOINT: OpenTelemetry Collector endpoint
+#    - OTEL_SAMPLING_PROBABILITY: Trace sampling rate (0.0 to 1.0)
+#
+# 4. Endpoints:
+#    - /actuator/health - Health check
+#    - /actuator/prometheus - Prometheus metrics
+#    - /actuator/metrics - Micrometer metrics
+#
+# ============================================

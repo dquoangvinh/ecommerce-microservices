@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: cart-service-test
+
+  # Exclude OTLP auto-configuration for tests
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.micrometer.metrics.autoconfigure.export.otlp.OtlpMetricsExportAutoConfiguration
+
+  # Kafka - Disable for unit tests
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      auto-offset-reset: earliest
+    listener:
+      autoStartup: false
+
+  # Security - Simplified for tests
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/ecommerce
+
+# Logging
+logging:
+  level:
+    com.ecommerce: DEBUG
+    org.springframework.security: DEBUG
+    org.testcontainers: INFO
+
+# Management
+management:
+  endpoints:
+    enabled-by-default: false
