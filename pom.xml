@@ -65,7 +65,7 @@
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
 
         <!-- Observability -->
-        <opentelemetry.version>1.44.1</opentelemetry.version>
+        <opentelemetry.version>1.63.0</opentelemetry.version>
         <micrometer.version>1.14.2</micrometer.version>
 
         <!-- Resilience -->
